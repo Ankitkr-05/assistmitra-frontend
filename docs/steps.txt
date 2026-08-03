@@ -7054,6 +7054,243 @@ Note:
 
 ===========================================================
 
+*** Error on push:
+remote: Invalid username or token. 
+Password authentication is not supported for Git operations.
+
+fatal: Authentication failed for 
+'https://github.com/Ankitkr-05/assistmitra-frontend.git/'
+
+
+We have two options:
+HTTPS + Personal Access Token (PAT) (easy)
+SSH Key (recommended for long-term use)
+
+Since we are setting up your development environment, 
+We will proceed with SSH.
+
+It's the standard approach used by many developers and 
+avoids entering credentials repeatedly.
+
+Run these commands if we are unsure:
+
+git remote -v
+git branch
+git config --global user.name
+git config --global user.email
+
+===========================================================
+
+Option 1 (Recommended): SSH Authentication
+
+Step 1: Check if you already have an SSH key.
+
+For Bash:
+CMD:
+dir %USERPROFILE%\.ssh
+
+Or
+For PowerShell
+
+CMD:
+Get-ChildItem $HOME\.ssh
+
+If find files like:
+id_ed25519
+id_ed25519.pub
+
+or
+id_rsa
+id_rsa.pub
+
+then we already have a key.
+
+If get:
+Cannot find path...
+
+or don't see those files, continue to the next step.
+
+-----------------------------------------------------------
+
+Step 2: If don't have one, create it
+Replace the email with the email associated with GitHub account.
+
+CMD:
+ssh-keygen -t ed25519 -C "your-email@example.com"
+
+Example:
+ssh-keygen -t ed25519 -C "ankit@example.com"
+
+see something like:
+
+Generating public/private ed25519 key pair.
+Enter file in which to save the key (C:\Users\Ankit\.ssh\id_ed25519):
+
+Just press:
+Enter
+to accept the default location.
+
+Then you'll see:
+
+Enter passphrase (empty for no passphrase):
+
+You have two choices:
+
+Recommended: Enter a secure passphrase and press Enter.
+Or: Press Enter without typing anything to leave it empty.
+
+-----------------------------------------------------------
+
+Step 3: Start the OpenSSH Authentication Agent
+
+CMD for Git Bash Only:
+eval "$(ssh-agent -s)"
+
+On Git Bash this works directly.
+On Windows PowerShell/CMD, the commands are different
+
+PowerShell/CMD:
+
+Check its status:
+Get-Service ssh-agent
+
+If it is Stopped, 
+
+Example:
+Status   Name               DisplayName                           
+------   ----               -----------                           
+Stopped  ssh-agent          OpenSSH Authentication Agent  
+
+Then run CMD:
+Set-Service -Name ssh-agent -StartupType Automatic
+Start-Service ssh-agent
+
+Verify:
+Get-Service ssh-agent
+
+It should show:
+Status   Name        DisplayName
+------   ----        -----------
+Running  ssh-agent   OpenSSH Authentication Agent
+
+
+-----------------------------------------------------------
+
+Step 4: Add your private key to the SSH agent
+
+CMD:
+ssh-add $HOME\.ssh\id_ed25519
+
+Expected output:
+Identity added: C:\Users\<YourUser>\.ssh\id_ed25519
+
+-----------------------------------------------------------
+
+Step 5: Copy public key
+
+CMD:
+Get-Content $HOME\.ssh\id_ed25519.pub | Set-Clipboard
+
+This copies the key to your clipboard.
+
+CMD To view it instead:
+Get-Content $HOME\.ssh\id_ed25519.pub
+
+-----------------------------------------------------------
+
+Step 6: Add the key to GitHub
+
+i. Open GitHub.
+ii. Click your profile picture → Settings.
+iii. Go to SSH and GPG keys.
+iv. Click New SSH key.
+
+v. Fill in:
+Title: Ankit Laptop (or any descriptive name)
+Key type: Authentication Key
+Key: Paste the copied public key.
+
+vi. Click Add SSH key.
+vii. Confirm with your GitHub password if prompted.
+
+-----------------------------------------------------------
+
+Step 7: Change your Git remote from HTTPS to SSH
+
+Check the current remote:
+
+CMD:
+git remote -v
+
+If it shows:
+https://github.com/Ankitkr-05/assistmitra-frontend.git
+
+Change it:
+git remote set-url origin git@github.com:Ankitkr-05/assistmitra-frontend.git
+
+Verify:
+git remote -v
+
+We will now see:
+origin  git@github.com:Ankitkr-05/assistmitra-frontend.git (fetch)
+origin  git@github.com:Ankitkr-05/assistmitra-frontend.git (push)
+
+As per our project:
+Instead of https:// it should point git@github.com (ssh).
+
+-----------------------------------------------------------
+
+Step 8: Test the SSH connection
+
+CMD:
+ssh -T git@github.com
+
+The first time, we will likely see:
+The authenticity of host 'github.com' can't be established...
+Are you sure you want to continue connecting 
+(yes/no/[fingerprint])?
+
+Type:
+yes
+
+Then we will see:
+Hi Ankitkr-05! You've successfully authenticated, but GitHub 
+does not provide shell access.
+
+-----------------------------------------------------------
+
+Step 7: Now again Push code
+
+CMD:
+git push -u origin main
+
+our project should now be pushed successfully.
+
+-----------------------------------------------------------
+
+*** Quick command summary
+
+i. Get-Service ssh-agent
+ii. Set-Service -Name ssh-agent -StartupType Automatic
+iii. Start-Service ssh-agent
+iv. ssh-add $HOME\.ssh\id_ed25519
+v. Get-Content $HOME\.ssh\id_ed25519.pub | Set-Clipboard
+vi. git remote set-url origin git@github.com:Ankitkr-05/assistmitra-frontend.git
+vii. ssh -T git@github.com
+viii. git push -u origin main
+
+
+i. Note:
+-u sets origin/main as the default upstream branch for future pushes.
+
+ii. Note:
+This is a one-time setup per machine. 
+After it's done, future git push and git pull commands 
+will use SSH automatically without 
+asking for GitHub credentials.
+
+===========================================================
+
 STEP 12: Backend (Separate Repository)
 
 We'll create later as assistmitra-backend:
