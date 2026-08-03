@@ -7291,6 +7291,162 @@ asking for GitHub credentials.
 
 ===========================================================
 
+✅ Phase 7.11.1 — CI/CD (Frontend)
+
+We will add GitHub Actions for the frontend monorepo only.
+No architecture changes.
+No package changes.
+No code changes.
+
+Goal:
+The workflow should verify:
+install succeeds
+lint succeeds
+type-check succeeds
+production build succeeds
+
+This is the correct enterprise baseline before deployment.
+
+-----------------------------------------------------------
+
+Note:
+There are three different things here, 
+and they are not the same:
+
+1) pnpm-workspace.yaml
+-----------------------------
+This is for pnpm. 
+It tells pnpm which folders are part of the workspace. 
+It is unrelated to GitHub Actions.
+
+2) .git/
+-------------------
+This is Git’s internal metadata folder. 
+Git creates it when you run git init. 
+We do not create or edit it manually.
+
+3) .github/workflows/
+-----------------------------
+This is for GitHub Actions workflow files. 
+GitHub says workflow files must be stored in .github/workflows 
+and the file must use either .yml or .yaml.
+
+-----------------------------------------------------------
+
+STEP 7.11.1.1 — Create workflow folder
+
+Create this path in assistmitra-frontend:
+.github/workflows/
+
+-----------------------------------------------------------
+
+STEP 7.11.1.2 — Create workflow file
+
+Create:
+.github/workflows/frontend-ci.yaml
+
+-----------------------------------------------------------
+
+STEP 7.11.1.3 — Add below code
+
+Path:
+.github/workflows/frontend-ci.yaml
+
+Code:
+
+name: Frontend CI
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-check:
+    name: Build and Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run lint
+        run: pnpm lint
+
+      - name: Run type check
+        run: pnpm type-check
+
+      - name: Run production build
+        run: pnpm build
+
+----------------------------------------------------------
+
+Why this is the right workflow
+pnpm install --frozen-lockfile
+
+Ensures CI uses exactly the same dependency graph as 
+our local machine.
+
+pnpm lint:
+Checks code quality.
+
+pnpm type-check:
+Validates TypeScript correctness across the monorepo.
+
+pnpm build:
+Verifies the complete frontend project can be built successfully.
+
+-----------------------------------------------------------
+
+What this workflow does not do yet
+It does not deploy anything.
+It does not publish artifacts.
+It does not touch backend.
+
+That is correct for this phase.
+
+-----------------------------------------------------------
+
+STEP 7.11.1.4 — Commit and push
+
+After adding the workflow file, 
+run from the frontend root:
+
+CMD:
+git add .github/workflows/frontend-ci.yml
+git commit -m "ci: add frontend GitHub Actions workflow"
+git push
+
+-----------------------------------------------------------
+
+# How to verify
+
+After push:
+
+Open GitHub repo
+Go to Actions
+Open the latest workflow run
+Confirm all steps are green
+
+===========================================================
+
 STEP 12: Backend (Separate Repository)
 
 We'll create later as assistmitra-backend:
