@@ -1,0 +1,10 @@
+{
+  "latestErrorEvent": {
+    "code": "TYPE-001",
+    "message": "Failed to generate type declaration. Execute the below cmd to reproduce and fix the error. #TYPE-001\nargs: {\"cmd\":\"\\\"C:\\\\\\\\Program Files\\\\\\\\nodejs\\\\\\\\node.exe\\\" \\\"D:\\\\\\\\Important\\\\\\\\1) Tutorial  (Documents)\\\\\\\\1) Project-Git-UI\\\\\\\\Git Folder\\\\\\\\4. ASSISTMITRA-POC\\\\\\\\AssistMitra\\\\\\\\assistmitra-frontend\\\\\\\\node_modules\\\\\\\\.pnpm\\\\\\\\typescript@6.0.3\\\\\\\\node_modules\\\\\\\\typescript\\\\\\\\bin\\\\\\\\tsc\\\" --project \\\"D:\\\\\\\\Important\\\\\\\\1) Tutorial  (Documents)\\\\\\\\1) Project-Git-UI\\\\\\\\Git Folder\\\\\\\\4. ASSISTMITRA-POC\\\\\\\\AssistMitra\\\\\\\\assistmitra-frontend\\\\\\\\apps\\\\\\\\admin-web\\\\\\\\node_modules\\\\\\\\.federation\\\\\\\\tsconfig.6c100518f3563049d59c77649e9bfaa3.json\\\"\"}\nView the docs to see how to solve: https://module-federation.io/guide/troubleshooting/type#type-001",
+    "args": {
+      "cmd": "\"C:\\\\Program Files\\\\nodejs\\\\node.exe\" \"D:\\\\Important\\\\1) Tutorial  (Documents)\\\\1) Project-Git-UI\\\\Git Folder\\\\4. ASSISTMITRA-POC\\\\AssistMitra\\\\assistmitra-frontend\\\\node_modules\\\\.pnpm\\\\typescript@6.0.3\\\\node_modules\\\\typescript\\\\bin\\\\tsc\" --project \"D:\\\\Important\\\\1) Tutorial  (Documents)\\\\1) Project-Git-UI\\\\Git Folder\\\\4. ASSISTMITRA-POC\\\\AssistMitra\\\\assistmitra-frontend\\\\apps\\\\admin-web\\\\node_modules\\\\.federation\\\\tsconfig.6c100518f3563049d59c77649e9bfaa3.json\""
+    },
+    "timestamp": 1785588363852
+  }
+}

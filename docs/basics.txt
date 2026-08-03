@@ -1,0 +1,1018 @@
+*** Basics React Flow::
+
+In React Js, there are Three worlds
+or there are three phases:
+
+1. Development Time
+        ↓
+Writing code in Local
+
+02. Build Time (Developer Machine / CI)
+        ↓
+Creates Production Files
+
+03. Runtime (Browser)
+        ↓
+Runs those Production Files
+
+
+These are completely different.
+
+===========================================================
+
+01. Development Phase / Developement Time:
+
+This is when developers writes code.
+
+Example:
+In VS Code
+src/
+App.tsx
+Navbar.tsx
+Button.tsx
+package.json
+vite.config.ts
+
+We execute:
+pnpm install
+pnpm dev
+
+Now Vite starts a Development Server.
+Not production build.
+
+--------------------------------------------------
+Instead it serves files directly.
+
+Browser opens:
+http://localhost:5173
+
+Whenever we save:
+Button.tsx, App.tsx
+
+Vite instantly recompiles only the changed module.
+
+This is:
+HMR (Hot Module Replacement)
+
+Thus,
+No bundle is created.
+No minification.
+No optimization.
+
+Development is mainly for coding, 
+debugging and testing.
+
+===========================================================
+
+02. Build Time:
+Build time means
+When developers or CI 
+prepare the application 
+for deployment.
+
+Example:
+-----------------
+Cmd: pnpm build
+
+Nothing runs in browser.
+Everything happens on 
+developer laptop or 
+CI server.
+
+Suppose project holds
+src/
+App.tsx
+Button.tsx
+Navbar.tsx
+styles.css
+logo.svg
+package.json
+vite.config.ts
+
+These are NOT browser readable.
+
+Modern browsers understand the ES Modules 
+(means ipmort statements).
+
+But Browser doesn't understand:
+JSX
+TypeScript
+React syntax
+TS path aliases
+Module Federation configs
+npm package resolution
+many optimizations
+
+
+Someone must convert them.
+or bundle them.
+That someone is Vite
+(or Webpack)
+
+Thus, vite or webpack comes into picture.
+
+-------------------------------------------------
+
+Ques: What happens during Build?
+
+Means, when
+We execute
+cmd: pnpm build
+-----------------
+
+Step 1:
+pnpm reads:
+package.json
+
+-----------------------------
+
+Looks for:
+scripts
+↓
+build
+↓
+vite build
+
+Runs:
+vite build
+
+-----------------------------
+
+Step 2:
+Vite starts.
+
+Immediately loads:
+vite.config.ts
+
+-----------------------------
+
+Thus, Inside vite.config.ts reads:
+plugins
+aliases
+server
+module federation
+etc.
+
+-----------------------------
+
+Step 3:
+Vite starts reading
+main.tsx
+
+Why main?
+
+Because:
+index.html holds
+↓
+<script src="/src/main.tsx">
+
+This is the application's entry point.
+
+-----------------------------
+
+Step 4:
+Now Vite follows every import.
+
+Example
+main.tsx
+↓
+App.tsx
+↓
+Navbar.tsx
+↓
+Button.tsx
+↓
+theme.ts
+↓
+redux store
+↓
+CSS
+↓
+SVG
+
+Every import is discovered.
+
+This is called
+Dependency Graph.
+
+-----------------------------
+
+Step 5:
+Dependencies
+
+Example
+import React
+import MUI
+import axios
+
+Where do these come from?
+
+NOT from browser.
+
+They already exist inside:
+node_modules
+
+Remember
+pnpm install
+
+downloaded them months ago.
+
+Build simply reads them.
+
+No downloading now.
+
+-------------------------------------------------
+
+Note:
+Package.json does not contain packages.
+
+It only contains
+{
+ dependencies:{
+   react
+   axios
+   mui
+ }
+}
+
+Actual codes exists inside: node_modules.
+
+package.json
+↓
+lists dependencies
+
+node_modules
+↓
+contains actual code
+
+Vite reads code from node_modules
+
+-----------------------------
+
+Step 6
+Everything combined.
+
+React (as per import from package.json/node modules),
+MUI (as per import from package.json/node modules),
+Axios (as per import from package.json/node modules),
+other import Dependencies,
+
+our Component Code,
+CSS,
+Images,
+
+Fonts,
+SVG
+--------
+↓
+Bundle everything and keep inside js, css file:
+↓
+index-ABC123.js
+index-XYZ.css
+
+Note:
+But today Vite (Rollup) often creates multiple chunks, 
+not always one huge bundle.
+
+Example::
+assets/
+index.js
+vendor.js
+mui.js
+css.js
+
+or
+
+index.js
+chunk-ABC.js
+chunk-XYZ.js
+
+depending on optimization.
+
+Thus,
+Bundle everything into 
+one or more 
+optimized JS chunks.
+
+-----------------------------
+
+Step 7
+Optimization
+
+Minify
+Tree shaking
+Dead code removal
+Compression
+Hash filenames
+
+-----------------------------
+Step 8
+Create below Output:
+
+dist/
+index.html
+assets/
+index-ABC123.js
+index-XYZ.css
+
+Build finished.
+
+-----------------------------
+
+Note:
+During Build:
+Vite also help in Transforms
+
+TypeScript
+ to
+JavaScript
+
+JSX
+ to
+React.createElement() (older)
+or JSX runtime (new)
+
+CSS imports
+ to
+CSS files
+
+Images
+    to
+Optimized assets
+
+SVG
+ to
+Asset URLs
+
+-------------------------------------------------
+
+Ques: What gets deployed?
+
+Not below got deployed:
+src
+package.json
+node_modules
+vite.config.ts
+etc.
+
+These NEVER go to production.
+These are only be in local use
+for development and build
+
+Instead 
+dist/ created directory
+is get uploaded.
+
+Usually below help to serves dist/ 
+when we hit base url of project
+on browser:
+AWS S3
+Nginx
+Azure
+Cloudflare
+CDN
+
+help to Returns dist/
+
+===========================================================
+
+03: Runtime
+
+User opens
+https://company.com
+
+Server serves already built files. (dist/)
+
+Browser executes them.
+and React renders UI.
+
+-----------------------------
+Explanation:
+
+Thus, Runtime means:
+Browser executing already built files.
+
+Now user types/hits:
+https://app.company.com
+
+Question:
+Does browser directly open index.html?
+
+Answer:
+Yes.
+
+But not from our source code.
+Instead Open From server.
+
+Example
+From Browser his
+↓
+GET/ (https://app.company.com)
+↓
+Nginx/AWS/CDN
+↓
+Returns/Serves
+↓
+dist/index.html
+
+So yes,
+it is
+dist/index.html
+
+But NOT
+project/index.html
+
+Huge difference.
+
+Browser receives:
+index.html (inside of dist/ folder)
+which holds something like below:
+
+Example:
+<body>
+<div id="root"></div>
+<script src="/assets/index-ABC123.js"></script>
+</body>
+
+Notice:
+No main.tsx
+No App.tsx
+
+Everything already bundled.
+
+Browser now downloads:
+index-ABC123.js
+
+Inside this bundle
+Already contains:
+React
+App
+Navbar
+Button
+etc.
+
+Means, Browser executes:
+
+ReactDOM.createRoot()
+↓
+<App/>
+↓
+Render
+↓
+DOM
+↓
+Screen
+
+-------------------------------------------------
+
+Very Important:
+
+Ques: Are we never deploy node_modules?
+
+Correct.
+
+Because
+node_modules
+
+already got packed into
+bundle.js
+during build.
+
+-----------------------------
+
+Example:
+
+React (node_modules/react)
+↓
+Build
+↓
+Copied into:
+bundle.js
+
+Same for all dependecies:
+MUI
+Redux
+Axios
+
+Everything merged.
+
+and Browser downloads
+only ONE optimized bundle.
+
+Not node_modules.
+
+-------------------------------------------------
+**IMp:
+
+Complete Normal React Flow:
+
+    Developer
+        │
+        ▼
+    pnpm install
+        │
+        ▼
+    Download packages
+    (node_modules)
+        │
+        ▼
+    Write React Code
+    (App.tsx, Components, CSS...)
+        │
+        ▼
+    Run pnpm dev (Development)
+        │
+        ▼
+    Vite Dev Server
+    (HMR, Fast Refresh)
+        │
+        ▼
+    Loads UI in local and
+    Development completed
+        │
+        ▼
+(Development phase end
+Build phase started)
+
+    pnpm build
+        │
+        ▼
+    Read package.json
+    (script {build: 'vite'})
+        │
+        ▼
+    Run vite build
+        │
+        ▼
+    Read vite.config.ts
+        │
+        ▼
+    Read index.html
+        │
+        ▼
+    Read main.tsx
+        │
+        ▼
+    Build Dependency Graph
+        │
+        ▼
+    Read node_modules
+        │
+        ▼
+    Transform TS/JSX/CSS/Assets
+        │
+        ▼
+    Bundle & Optimize Everything
+        │
+        ▼
+    Generate dist/
+        │
+        ▼
+    Deploy dist/
+        │
+        ▼
+(Build Phase Ends
+Runtime Phase started)
+        
+    User Opens:
+        │
+        ▼
+    https://app.company.com
+        │
+        ▼
+    Browser sends HTTP GET /
+        │
+        ▼
+    Server (Nginx/S3/Vercel/etc.) 
+    return
+        │
+        ▼
+    dist/index.html
+        │
+        ▼
+    Browser reads HTML
+        │
+        ▼
+    Finds bundle JS
+    (index-ABC123.js)
+        │
+        ▼
+    Downloads JS
+        │
+        ▼
+    Executes JS
+        │
+        ▼
+    Execute React
+        │
+        ▼
+    ReactDOM.createRoot()
+        │
+        ▼
+    <App/> component
+        │
+        ▼
+    React creates Virtual DOM
+        │
+        ▼
+    Compares Virtual DOM
+        │
+        ▼
+    Updates Real DOM
+        │
+        ▼
+    Browser renders UI
+
+===========================================================
+
+*** Vite and WebPack ExplanationS:::
+
+Vite/Webpack has two jobs: 
+
+
+01. During Development:
+
+Cmd:pnpm dev
+    ↓
+Starts Development Server
+    ↓
+Read Project
+    ↓
+Resolve Imports
+    ↓
+Compile TS & JSX
+    ↓
+Serve Application
+    ↓
+Hot Module Replacement (HMR)
+    ↓
+Fast Refresh
+
+    ↓
+Update/Compiles changed files instantly
+
+-----------------------------------------------------------
+
+02. During Build:
+
+Cmd:pnpm build
+    ↓
+Reads project
+    ↓
+Resolves imports
+    ↓
+Creates Dependency Graph
+    ↓
+Transforms TypeScript
+    ↓
+Transforms JSX
+    ↓
+Bundles modules
+    ↓
+Optimizes code
+    ↓
+Generates dist/
+
+So,
+In Development
+    ↓
+Vite acts as Dev Server
+
+and 
+
+In Build
+    ↓
+Vite acts as Bundler
+
+Webpack having exactly the same concept.
+
+Note:
+Runtime
+    ↓
+Browser executes the built files
+
+-----------------------------------------------------------
+
+Points to Remember:::
+
+01:
+CRA (Create React App) provides a project skeleton. 
+Vite/Webpack do not provide the skeleton by themselves.
+
+02:
+Vite/Webpack is a build tool :
+that acts as a development server during development 
+and as a bundler during production builds.
+
+Shorter:
+Vite/Webpack is a tool that helps 
+develop, build, bundle, and 
+optimize a web application.
+
+
+Thus,
+CRA
+↓
+Creates the project skeleton.
+
+Vite/Webpack
+↓
+Runs, builds, bundles, and optimizes the application.
+
+===========================================================
+
+Ques: What do AWS S3, Nginx, Azure, Cloudflare, CDN mean?
+
+After build,
+we get:
+dist/
+index.html
+assets/
+
+Now users need these files.
+
+So someone must serve them.
+
+Example
+User
+↓
+https://assistmitra.com
+↓
+Server
+↓
+Returns
+dist/index.html
+
+Different companies use different servers.
+
+Example:::
+
+01 Nginx:
+A web server.
+
+It stores:
+dist/
+
+When browser requests
+Get/
+
+Nginx returns:
+index.html
+
+-----------------------------
+
+02. AWS S3 :
+
+Amazon cloud storage.
+
+Instead of storing on a local server,
+
+We upload
+dist/
+to AWS S3.
+
+Now browser downloads files from S3.
+
+-----------------------------
+
+03. Azure:
+Microsoft cloud.
+
+Same idea.
+
+Deploy
+dist/
+
+Browser downloads from Azure.
+
+04. Cloudflare:
+Cloudflare works as a CDN.
+
+Suppose server is in India.
+
+User is in USA.
+Without CDN
+
+USA
+↓
+India Server
+
+takes longer.
+
+With Cloudflare
+
+USA
+↓
+Nearest Cloudflare Server
+↓
+Gets Cached Files
+
+Much faster.
+-----------------------------
+
+CDN (Content Delivery Network)
+
+CDN means
+Many servers worldwide.
+
+Instead of one server,
+India
+USA
+Germany
+Japan
+
+all have copies.
+
+User downloads from nearest server.
+
+That's why websites become fast.
+
+===========================================================
+
+Ques: Now where does Module Federation fit?
+
+Normal React:
+
+bundle.js
+contains
+React
+App
+Portal
+Admin
+
+Everything
+One huge bundle.
+
+Module Federation:
+Host bundle
+contains only:
+Host
+
+When browser reaches
+Portal
+it says
+I don't have Portal.
+↓
+Download
+
+remoteEntry.js
+↓
+Portal Bundle
+↓
+Render Portal
+
+================================================================
+
+For a large enterprise Micro Frontend architecture, 
+the next logical step is:
+
+✅ STEP 7.6.2 — Shared Redux
+Why now?
+
+Currently:
+Host
+ ├── User
+ ├── Props
+ ├── Portal
+ └── Admin
+
+Only Host → Remote communication works.
+
+But in a real enterprise application:
+User logs in from Host
+Portal updates user profile
+Admin changes role
+Notification count changes
+Theme mode changes
+
+All applications should immediately reflect those updates.
+
+Passing props for every update becomes impractical.
+
+Therefore, we now introduce a single shared Redux store.
+
+-----------------------------------------------------------
+
+Enterprise Architecture:
+
+Instead of:
+Host
+ ├── Store
+Portal
+ ├── Store
+Admin
+ ├── Store
+
+We'll move to Shared Package:
+
+        packages/store
+            │
+            ▼
+        configureStore()
+            │
+┌─────────┼─────────┐
+▼         ▼         ▼
+Host     Portal     Admin
+
+Every application imports the same store implementation, 
+but each app still creates its own store instance. 
+
+This keeps applications independently deployable while 
+ensuring identical reducer configuration and types.
+
+----------------------------------------------------------------
+
+Ques : Why not expose Host's Redux store?
+
+Many developers try this:
+
+Host Store
+      │
+      ▼
+Portal uses Host Store
+
+This is not recommended because:
+Remotes cannot run independently.
+Unit testing becomes harder.
+Local development depends on the Host.
+Deployment becomes tightly coupled.
+
+Large enterprise projects avoid this pattern.
+
+-----------------------------------------------------------
+
+Ques : What we will build
+
+We will create a new shared package:
+packages/
+└── store/
+    ├── package.json
+    ├── tsconfig.json
+    └── src/
+        ├── slices/
+        │   ├── authSlice.ts
+        │   ├── appSlice.ts
+        │   └── index.ts
+        │
+        ├── rootReducer.ts
+        ├── store.ts
+        └── index.ts
+
+
+Ques : What each file will do?
+
+------------------------------------------------------------------
+| File           | Responsibility                               |
+| -------------- | -------------------------------------------- |
+| authSlice.ts   | Logged-in user, token, permissions           |
+| appSlice.ts    | Theme mode, loader, notifications, app state |
+| rootReducer.ts | Combines all reducers                        |
+| store.ts       | Creates Redux store                          |
+| index.ts       | Public exports                               |
+------------------------------------------------------------------
+
+Changes in applications:
+
+After creating the shared package:
+host-web/src/store/ ❌ Remove
+portal-web/src/store/ ❌ Remove
+admin-web/src/store/ ❌ Remove
+
+Each application will simply do:
+import { store } from "@assistmitra/store";
+
+This removes duplicated Redux configuration while preserving independent execution.
+
+Why before Custom Events?
+
+Communication priority in enterprise MFEs is generally:
+
+✅ Props → Host-owned context (completed)
+✅ Shared Redux → Shared mutable application state
+✅ Custom Events → Loose cross-app notifications where Redux isn't appropriate
+
+Custom Events become much cleaner once the global state model is already established.
+
+Next Step (7.6.2.1)
+
+We'll begin by creating the shared Redux package:
+
+packages/
+└── store/
+    ├── package.json
+    ├── tsconfig.json
+    └── src/
+        ├── slices/
+        │   ├── authSlice.ts
+        │   ├── appSlice.ts
+        │   └── index.ts
+        ├── rootReducer.ts
+        ├── store.ts
+        └── index.ts
+
+This is the most scalable and enterprise-ready foundation 
+before we move on to event-based communication, 
+independent builds, and deployment.
+
+
+================================================================

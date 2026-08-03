@@ -1,0 +1,3438 @@
+Chatpter 01: React Router Basics (Hindi)
+
+01. Why routing is needed
+02. SPA vs MPA
+03. BrowserRouter
+04. Routes
+05. Route
+06. path
+element
+Nested routes
+Wildcard (/*)
+Route matching algorithm
+
+=============================================================
+
+Ques 01. What is Routing?
+
+Ans:
+सबसे पहले समझो Routing क्या होता है?
+
+Routing का मतलब है:
+
+To Decide which component to display according to the URL.
+
+URL के हिसाब से कौन-सा Component दिखाना है, यह तय करना।
+
+Example::
+https://amazon.in/
+
+Home Page खुलता है।
+
+
+https://amazon.in/cart
+
+Cart Page खुलता है।
+
+
+https://amazon.in/orders
+
+Orders Page खुलता है।
+
+
+सोचो,
+URL बदल रहा है।
+
+लेकिन React को कैसे पता चलता है कि
+/cart
+पर Cart Component दिखाना है?
+
+और
+/orders
+पर Orders Component?
+
+यही काम करता है
+React Router
+
+-----------------------------------------------------------
+
+Ques 02: Why routing is needed?
+
+बिना Routing के क्या होगा?
+
+Ans:
+Suppose,
+
+हमारे पास तीन Components हैं।
+Home.jsx
+Cart.jsx
+Profile.jsx
+
+
+अगर Routing ना हो तो
+
+App.jsx:
+function App() {
+
+    return (
+        <>
+            <Home />
+            <Cart />
+            <Profile />
+        </>
+    )
+}
+
+तो क्या होगा?
+
+तीनों Components एक साथ Render होंगे।
+
+-------------------------
+Home
+Cart
+Profile
+-------------------------
+
+लेकिन हमें चाहिए:
+
+URL
+/
+↓
+Only Home
+
+-------------------------
+
+/cart
+↓
+Only Cart
+
+-------------------------
+
+/profile
+↓
+Only Profile
+
+-------------------------
+
+इसीलिए Routing की जरूरत होती है।
+
+Real World Example:
+
+सोचो हम एक Mall में गए।
+
+Mall के अंदर:
+Food Court
+Movie
+Shopping
+Game Zone
+
+सब मौजूद हैं।
+
+लेकिन Entrance पर Board लगा है।
+
+← Shopping
+→ Movie
+↑ Food Court
+
+हम जिस Direction में जाएंगे
+
+वही Section मिलेगा।
+
+React Router भी यही करता है।
+
+URL देखकर सही Component तक पहुंचाता है।
+
+=============================================================
+
+Ques: React Router क्या है?
+
+Ans:
+React Router एक Library है।
+
+जिसका काम है:
+URL
+↓
+Read URL
+↓
+Match Route
+↓
+Render Component
+
+बस यही।
+
+To install React Router
+Require CMD:
+
+pnpm add react-router-dom
+
+Or
+
+npm install react-router-dom
+
+अब हमारे पास:
+BrowserRouter
+Routes
+Route
+Link
+Navigate
+Outlet
+useNavigate()
+useParams()
+useLocation()
+
+जैसी चीजें मिल जाती हैं।
+
+Then Complete React Router Flow:
+
+Browser
+↓
+URL
+↓
+BrowserRouter
+↓
+Routes
+↓
+Route Matching
+↓
+Correct Component
+↓
+Render
+BrowserRouter
+
+सबसे पहले समझो
+
+BrowserRouter क्या है?
+
+यह पूरी Application को Routing Capability देता है।
+It provides routing capability to the entire application.
+
+Example:
+<BrowserRouter>
+    <App />
+</BrowserRouter>
+
+या
+
+<BrowserRouter>
+
+    <Routes>
+
+    </Routes>
+
+</BrowserRouter>
+
+-------------------------------------------------------------
+
+Ques 03 : BrowserRouter क्या करता है?
+
+Ans:
+यह
+Browser के
+window.location
+को Observe करता है।
+
+Suppose
+User ने लिखा
+localhost:5173/cart
+
+BrowserRouter देखता है
+
+Current URL
+↓
+/cart
+
+फिर Routes को देता है।
+
+BrowserRouter का काम :
+
+Current URL पढ़ना
+↓
+History Manage करना
+↓
+Back Button Handle करना
+↓
+Forward Button Handle करना
+↓
+Refresh Handle करना
+↓
+Route Change Detect करना
+
+-----------------------------------------------------------
+
+Ques 04 : BrowserRouter अंदर क्या Use करता है?
+
+Ans:
+BrowserRouter:
+Browser का
+History API
+Use करता है।
+
+जैसे
+
+pushState()
+replaceState()
+popstate
+
+इसीलिए
+
+Page Reload नहीं होता।
+
+-----------------------------------------------------------
+
+Ques 05 : SPA vs MPA
+
+Ans:
+
+MPA : MPA मतलब
+
+Multiple Page Application
+
+Example:
+पुरानी Websites
+PHP
+ASP.NET
+JSP
+
+Flow :
+
+Home
+↓
+Click Cart
+↓
+Browser
+↓
+Server
+↓
+New HTML
+↓
+Whole Page Reload
+
+हर Page पर:
+Server
+नया HTML भेजता है।
+
+इसलिए
+पूरा Page Refresh होता है।
+
+Example:
+
+Home
+↓
+Reload
+↓
+Cart
+↓
+Reload
+↓
+Orders
+↓
+Reload
+
+Advantages:
+--------------
+Simple
+
+SEO अच्छा
+
+-----------------------------
+
+Disadvantages:
+--------------
+
+Slow
+
+हर बार पूरा HTML
+CSS
+JS
+
+फिर से Load
+
+SPA : SPA मतलब
+
+Single Page Application
+
+Example:
+React
+Angular
+Vue
+
+Flow :
+
+First Time
+↓
+index.html
+↓
+React Load
+↓
+अब केवल Components बदलते हैं।
+
+Suppose:
+/
+↓
+Home
+
+अब
+/cart
+
+तो क्या होगा?
+
+नई HTML नहीं आएगी।
+
+React केवल
+
+<Home />
+↓
+<Cart />
+
+Replace करेगा।
+
+बस।
+
+SPA Flow
+
+First Load
+↓
+index.html
+↓
+React
+↓
+URL Changes
+↓
+Only Components Change
+↓
+No Full Reload
+
+-----------------------------------------------------------
+
+Comparison:
+
+-----------------------------
+| SPA           | MPA       |
+| --------------| --------- |
+| One HTML      | Many HTML |
+| No Reload     | Reload    |
+| Faster        | Slower    |
+| React         | PHP       |
+-----------------------------
+
+अब
+BrowserRouter
+URL पढ़ चुका।
+
+अब कौन Decide करेगा
+कौन सा Component दिखाना है?
+
+Ans:
+
+Routes
+
+Example:
+<Routes>
+
+</Routes>
+
+Routes का मतलब:
+All Route Collection
+
+यानी
+Application के सभी Routes यहीं लिखे जाते हैं।
+
+Route:
+अब
+Routes के अंदर
+Route आता है।
+
+Example:
+
+<Route
+    path="/"
+    element={<Home />}
+/>
+
+इसका मतलब
+
+अगर URL
+/
+है
+
+तो
+<Home />
+Render करो।
+
+Example:
+
+<Route
+path="/cart"
+element={<Cart />}
+/>
+
+मतलब
+
+/cart
+↓
+Cart Component
+
+
+path:
+
+Path
+मतलब
+URL
+
+Example :
+
+/
+↓
+Home
+
+/cart
+↓
+Cart
+
+/orders
+↓
+Orders
+
+
+element:
+
+Element
+मतलब
+कौन सा React Component दिखाना है।
+
+Example:
+
+element={<Profile />}
+
+मतलब
+
+Profile Component Render
+
+
+Complete Example:
+
+<Routes>
+
+<Route
+path="/"
+element={<Home />}
+/>
+
+<Route
+path="/cart"
+element={<Cart />}
+/>
+
+<Route
+path="/profile"
+element={<Profile />}
+/>
+
+</Routes>
+
+Flow:
+
+URL
+↓
+/profile
+↓
+Routes
+↓
+Match
+↓
+Profile
+↓
+Render
+
+-----------------------------------------------------------
+
+Ques : Nested Routes?
+
+अब मान लो
+Dashboard के अंदर
+बहुत Pages हैं।
+
+Dashboard
+↓
+Users
+↓
+Reports
+↓
+Settings
+
+तो URL:
+/dashboard/users
+/dashboard/reports
+/dashboard/settings
+
+यह Nested Routes कहलाते हैं।
+
+Example:
+<Route path="/dashboard" element={<Dashboard />}>
+    <Route path="users" element={<Users />} />
+    <Route path="reports" element={<Reports />} />
+</Route>
+
+Flow:
+
+Dashboard
+↓
+Users
+
+-----------------------------------------------------------
+
+Ques : Explain Wildcard (/*)
+
+Ans:
+यह Module Federation में सबसे Important Concept है।
+
+Suppose:
+
+Host
+/portal/*
+का मतलब :
+
+/portal
+/portal/home
+/portal/profile
+/portal/settings
+/portal/anything
+
+सब Match होंगे।
+
+* का मतलब:
+इसके बाद जो भी आए, उसे भी Accept करो।
+
+Example:
+<Route
+path="/portal/*"
+element={<PortalApp />}
+/>
+
+अगर User आए:
+/portal
+Match ✅
+
+अगर User आए:
+/portal/home
+Match ✅
+
+अगर User आए:
+/portal/users
+Match ✅
+
+अगर User आए:
+/portal/products/123
+Match ✅
+
+अगर Wildcard न हो
+
+path="/portal"
+
+तो
+
+/portal
+Match
+
+लेकिन
+/portal/home
+
+Not Match
+
+इसीलिए Module Federation में लगभग हमेशा /* लगाया जाता है।
+
+===========================================================
+
+Ques : Explain Route Matching Algorithm
+
+Ans:
+React Router कैसे Decide करता है कि कौन-सा Route Render होगा?
+
+Flow :
+
+User URL
+↓
+Routes
+↓
+Compare
+↓
+Best Match
+↓
+Render
+
+Example:
+
+/
+↓
+Home
+
+/cart
+↓
+Cart
+
+/orders
+↓
+Orders
+
+React Router सभी Routes को Compare करता है।
+
+जो सबसे Accurate Match होता है
+उसी को Render करता है।
+
+पूरा Routing Flow :
+
+Browser
+↓
+URL
+↓
+BrowserRouter
+↓
+Read Current URL
+↓
+Routes
+↓
+Find Matching Route
+↓
+Route
+↓
+Render Component
+↓
+Browser Screen
+
+-----------------------------------------------------------
+**Important Revision Questions:
+
+Q1. Routing क्या होता है?
+
+Answer:
+URL के आधार पर सही React Component Render करने की 
+प्रक्रिया को Routing कहते हैं।
+
+
+Q2. React Router क्या है?
+
+Answer:
+React Router एक Library है जो URL को 
+Component से Map करती है और बिना 
+Page Reload के Navigation कराती है।
+
+Q3. BrowserRouter का काम क्या है?
+
+Answer:
+
+1. Current URL पढ़ना
+2. Browser History Manage करना
+3. Back/Forward Handle करना
+4. Route Change Detect करना
+5. सही Component Render करवाना
+
+
+Q4. SPA और MPA में अंतर?
+
+SPA:
+Single HTML
+No Full Page Reload
+Faster
+React, Angular, Vue
+
+MPA:
+Multiple HTML Pages
+Every Navigation Reloads
+Slower
+PHP, JSP, ASP.NET
+
+
+Q5. Routes और Route में Difference?
+
+Routes:
+सभी Routes का Container
+
+Route:
+एक Single URL और उसके Component की Mapping
+
+
+Q6. path क्या है?
+
+URL Pattern जिसे Match करना है।
+
+
+Q7. element क्या है?
+
+Match होने पर कौन-सा React Component Render होगा।
+
+
+Q8. Wildcard /* क्यों Use करते हैं?
+
+किसी Route के नीचे आने वाले सभी Child URLs को 
+Match करने के लिए।
+
+
+Q9. React Router Full Page Reload क्यों नहीं करता?
+
+क्योंकि यह Browser History API (pushState, replaceState) 
+का उपयोग करता है और केवल Components बदलता है, 
+पूरी HTML Page नहीं।
+
+-----------------------------------------------------------
+
+Summary (Points to Remember)::
+
+01. Routing = URL के आधार पर Component दिखाना।
+
+02. React Router = Routing करने वाली Library।
+
+03. BrowserRouter = पूरी App को Routing Capability देता है और 
+                        Browser History को Manage करता है।
+
+04. Routes = सभी Routes का Container।
+
+05. Route = एक URL (path) और उसके Component (element) की Mapping।
+
+06. path = कौन-सा URL Match करना है।
+
+07. element = Match होने पर कौन-सा Component Render होगा।
+
+08. SPA = एक ही index.html, केवल Components बदलते हैं।
+
+09. MPA = हर Navigation पर Server नया HTML भेजता है।
+
+10. Nested Routes = Parent Route के अंदर Child Routes।
+
+11. /* (Wildcard) = उस Path के बाद आने वाले 
+                        सभी Child Paths को Match करता है।
+
+12. Route Matching Flow = Browser URL → BrowserRouter → Routes → Best Match → Component Render.
+
+13. Module Federation में /* बहुत महत्वपूर्ण है, 
+        क्योंकि Host केवल Base Path Match करता है 
+        और बाकी Routing Remote Application संभालती है।
+
+
+===========================================================
+
+AppRouter Code (Hindi)
+
+Every import
+Every line
+Complete execution flow
+What happens when user opens /
+What happens when user opens /portal
+What happens when user opens /admin
+
+-----------------------------------------------------------
+
+
+
+================================================================
+
+STEP 7.6: Basics of Application Communication:
+
+7.6.1. Props
+7.6.2. Shared Redux
+7.6.3. Event Communication (Custom Events)
+
+
+Explanations on Shared Redux:
+
+बहुत अच्छा। अब तक हमने Host → Remote communication using Props 
+
+पूरा कर लिया है।
+
+-----------------------------------------------------------
+
+अब इसे बिल्कुल Basics से, Enterprise Level सोच के साथ और 
+
+AssistMitra Project के example से समझाता हूँ।
+
+--------------------------------------------------------------
+
+Ques 01 : अभी तक हमने क्या बनाया?
+
+हमारे पास तीन Applications हैं:
+Host
+Portal
+Admin
+
+Host सभी Remote Applications को load करता है।
+
+                Host
+              /      \
+             /        \
+        Portal      Admin
+
+-----------------------------------------------------------
+
+Step 7.6.1 — Props Communication:
+
+Ques 02 : सबसे पहले समझते हैं कि Props आखिर हैं क्या?
+
+React में Props का मतलब है:
+Parent Component अपने Child Component को Data भेजता है।
+
+Example:
+function Parent() {
+  return <Child name="Ankit" />;
+}
+
+function Child({ name }) {
+  return <h1>{name}</h1>;
+}
+
+Flow:
+
+Parent contain
+name="Ankit"
+↓
+Pass to child
+↓
+Child
+props.name
+↓
+Ankit
+
+-----------------------------------------------------------
+
+बस यही चीज़ हमने Micro Frontend में की।
+
+Ques 03 : लेकिन हमारे यहाँ Parent कौन है?
+
+Normal React में:
+App
+↓
+Child
+
+लेकिन Micro Frontend में:
+Host
+↓
+Portal Remote
+or
+Admin Remote
+
+यानी
+Host Parent है।
+Portal Child है।
+Admin Child है।
+
+-----------------------------------------------------------
+
+Ques 04: AssistMitra में हमने क्या किया?
+
+मान लीजिए User Login हुआ।
+
+Host के पास User Data आया।
+{
+   id: 1,
+   name: "Ankit",
+   role: "Doctor"
+}
+
+Ques 05 : यह Data सबसे पहले कहाँ आया?
+
+Ans: Host में।
+
+Host
+↓
+API Call
+↓
+User Object
+
+Host के पास User Object है।
+
+अब Portal को भी यह चाहिए।
+
+तो Host ऐसा करेगा।
+
+<PortalApp user={user} />
+
+बस यही Props हैं।
+
+-----------------------------------------------------------
+
+# Visual Flow::
+
+Login
+↓
+Host API
+↓
+User Data
+↓
+Portal Component
+↓
+Portal Screen
+
+-----------------------------------------------------------
+
+पूरा Flow:
+
+Host:
+const user = {
+   id:1,
+   name:"Ankit",
+   role:"Doctor"
+}
+↓
+<PortalApp user={user} />
+
+Now use inside Portal:
+function Portal({ user }){
+
+}
+
+Portal ने Data Receive कर लिया।
+
+-----------------------------------------------------------
+
+Ques 06 : हमारे Project में क्या हुआ?
+
+Host
+const currentUser = {
+    id:1,
+    name:"Ankit",
+    role:"Doctor"
+}
+↓
+<PortalApp user={currentUser}/>
+
+Remote:
+function App({ user }){
+
+   return (
+      <>
+        {user.name}
+      </>
+   )
+}
+
+बस Host ने Props भेजे और Remote ने Receive कर लिए।
+
+-----------------------------------------------------------
+
+इसे Diagram से समझो:
+
+Host:
+
+currentUser
+↓
+Props
+↓
+Portal
+↓
+user.name
+↓
+Ankit
+
+
+इसमें Redux की जरूरत नहीं पड़ी
+
+क्यों?
+
+क्योंकि केवल
+Host
+↓
+Portal
+
+एक बार Data भेजना था।
+
+-----------------------------------------------------------
+
+अब मान लो नया Scenario
+
+User Login हो गया।
+
+Host
+↓
+Portal
+
+Portal में User अपना Profile Edit करता है।
+
+Portal
+↓
+Update Profile
+
+अब Problem शुरू होती है।
+
+-----------------------------------------------------------
+
+क्या होगा?
+
+Portal के पास नया Data है।
+
+Name: Ankit Kumar
+
+लेकिन
+
+Host के पास अभी भी Ankit है।
+
+Admin क्या दिखाएगा?
+
+पुराना Data।
+
+Admin
+↓
+Ankit
+
+Portal क्या दिखाएगा?
+Ankit Kumar
+
+अब तीनों Applications अलग-अलग Data दिखा रहे हैं।
+
+-----------------------------------------------------------
+
+क्यों?
+
+क्योंकि हमने केवल एक बार Props भेजे थे।
+
+Props का Flow हमेशा
+
+Parent
+↓
+Child
+
+होता है।
+
+
+Child वापस Parent को Data नहीं भेज सकता 
+
+(जब तक Callback न दें), 
+
+और Micro Frontend में हर जगह Callback भेजना 
+
+बहुत Difficult हो जाता है।
+
+
+-----------------------------------------------------------
+
+* Example:
+
+Host
+↓
+Portal
+
+
+Portal
+↓
+Admin
+
+
+Admin
+↓
+Host
+
+अब अगर हर जगह Props भेजोगे
+
+तो Structure कुछ ऐसा हो जाएगा।
+
+Host
+↓
+Portal
+↓
+Settings
+↓
+Profile
+↓
+UserCard
+↓
+Avatar
+
+अब User बदल गया।
+
+अब Host से फिर से Props भेजो।
+
+हर Component से Pass करो।
+
+इसे कहते हैं:
+Props Drilling
+
+-----------------------------------------------------------
+
+Enterprise में क्या Problem होती है?
+
+मान लो
+
+User
+↓
+Portal
+↓
+Notification
+↓
+Header
+↓
+Sidebar
+↓
+Profile
+↓
+Footer
+
+हर जगह User चाहिए।
+
+क्या हर Component में
+
+user={user}
+
+लिखोगे?
+
+नहीं।
+
+Code बहुत बड़ा हो जाएगा।
+
+-----------------------------------------------------------
+
+* दूसरा Example: Theme Change
+
+Host:
+Light
+
+Portal:
+Dark
+
+Admin:
+Light
+
+अब UI टूट गई।
+
+-----------------------------------------------------------
+
+* तीसरा Example: Notification Count
+
+Portal:
+5
+
+Host:
+2
+
+Admin
+0
+
+सब अलग-अलग Count दिखा रहे हैं।
+
+इसलिए Enterprise क्या करता है?
+
+एक Shared State रखता है।
+
+Shared State:
+          User
+          Theme
+          Notification
+          Loader
+
+जिसे सभी Applications पढ़ते और अपडेट करते हैं।
+
+-----------------------------------------------------------
+
+# Important:
+
+पहले लोग क्या सोचते हैं?
+
+Host Store
+↓
+Portal
+↓
+Admin
+
+यानी Host का Store सभी Use करें।
+
+यह देखने में आसान लगता है।
+
+लेकिन इसमें बड़ी Problems हैं।
+
+-----------------------------------------------------------
+
+# Problem 1: Portal अकेला Run नहीं कर सकता।
+
+क्यों?
+
+क्योंकि Store Host में है।
+
+-----------------------------------------------------------
+
+# Problem 2: Local Development
+
+अगर केवल Portal Start किया
+
+तो Store कहाँ से आएगा?
+
+Host बंद है।
+
+Portal Crash।
+
+-----------------------------------------------------------
+
+Problem 3 : Testing
+
+Portal Test करना है।
+
+लेकिन पहले Host Start करो।
+
+फिर Store Load करो।
+
+फिर Portal Test करो।
+
+Testing कठिन हो जाती है।
+
+-----------------------------------------------------------
+
+इसलिए Enterprise क्या करता है?
+
+Store का Configuration Share करता है, 
+Store की Running Instance नहीं।
+
+-----------------------------------------------------------
+
+**** Architecture:
+
+1. configureStore From Package to Host:
+
+packages/store
+↓
+configureStore()
+↓
+Host
+↓
+createStore()
+
+2. configureStore From Package to Portal:
+
+packages/store
+↓
+configureStore()
+↓
+Portal
+↓
+createStore()
+
+3. configureStore From Package to Admin:
+
+packages/store
+↓
+configureStore()
+↓
+Admin
+↓
+createStore()
+
+ध्यान दो:
+
+तीनों Apps का Redux Configuration एक जैसा है, 
+लेकिन हर App अपना Store Instance बनाता है। 
+
+इससे सभी Applications independently 
+run, test और deploy हो सकती हैं।
+
+===========================================================
+
+Ques 07 : इसका मतलब क्या है?
+
+Shared Package केवल बताता है:
+
+Reducers कौन से हैं
+Initial State क्या है
+Middleware क्या है
+Types क्या हैं
+
+लेकिन
+
+Store कौन बनाएगा?
+
+Application खुद।
+
+-----------------------------------------------------------
+
+इसलिए Folder बनाया जाएगा:
+
+packages
+└── store
+
+1. उसके अंदर authSlice रखेगा:
+User
+Token
+Permissions
+appSlice
+
+2. उसके अंदर authSlice रखेगा:
+Theme
+Loader
+Notification
+Language
+Sidebar
+
+3. rootReducer:
+सभी Reducers को जोड़ देगा।
+
+Means:
+auth
++
+app
++
+future reducers
+
+4. store.ts:
+Redux Store Create करेगा।
+
+5. index.ts:
+Public Exports देगा ताकि बाकी Applications केवल एक Import करें।
+
+-----------------------------------------------------------
+
+Ques 08 : फिर Host क्या करेगा?
+
+import { store } from "@assistmitra/store";
+
+Portal भी वही करेगा।
+
+import { store } from "@assistmitra/store";
+
+Admin भी।
+
+import { store } from "@assistmitra/store";
+
+कोई Duplicate Redux Configuration नहीं रहेगा।
+
+-----------------------------------------------------------
+
+लेकिन एक बात बहुत महत्वपूर्ण:
+
+कई लोग सोचते हैं कि इससे एक ही Store सभी Apps में Share हो जाएगा।
+
+ऐसा नहीं है।
+
+असल में Share होता है:
+
+Store Configuration
+Reducers
+Types
+Slices
+Middleware
+
+ना कि एक Live Memory Store।
+
+-----------------------------------------------------------
+
+हर Application अपनी Memory में अपना Store Instance बनाती है।
+
+यही कारण है कि सभी Applications independently 
+run और deploy हो सकती हैं।
+
+Ques 08 : अब प्रश्न आता है कि फिर Data Sync कैसे होगा?
+
+यहीं से अगला चरण शुरू होता है।
+
+Redux हमें समान State Structure और समान Business Logic देता है।
+
+लेकिन अगर अलग-अलग Applications चल रही हैं, 
+तो उनके बीच Updates पहुँचाने के लिए आगे चलकर Custom Events, 
+BroadcastChannel, WebSocket, Backend APIs, या अन्य 
+Communication Mechanisms** की आवश्यकता होती है। 
+
+इसी वजह से Shared Redux के बाद अगला logical step 
+Custom Events होता है।
+
+-----------------------------------------------------------
+
+Enterprise Communication Order:
+
+Step 1: Props
+
+Host → Props → Remote
+
+
+Step 2: Shared Redux
+
+Common State Structure
+
+
+Step 3 : Custom Events
+
+Cross Application Updates
+
+Step 4 : BroadcastChannel / WebSocket / Backend Sync
+
+Real-time Synchronization
+
+-----------------------------------------------------------
+
+AssistMitra में इसका वास्तविक उदाहरण
+
+मान लीजिए:
+
+1:
+User ने Host में Login किया।
+Host को API से User मिला: Ankit, Role: Doctor।
+Host ने यह User Portal को Props से भेजा, 
+इसलिए Portal स्क्रीन पर User दिख गया।
+
+2:
+अब User ने Portal में जाकर अपना नाम "Ankit Kumar" कर दिया।
+
+अगर केवल Props इस्तेमाल हो रहे हैं:
+
+Host
+User = Ankit
+
+Portal
+User = Ankit Kumar
+
+Admin
+User = Ankit
+
+तीनों Applications अलग-अलग जानकारी दिखाएँगी।
+
+इसी तरह अगर Theme बदलती है, Notification Count बदलता है, 
+या Admin User का Role बदल देता है, 
+तो केवल Props से इन सभी Applications को लगातार 
+Sync रखना बहुत कठिन हो जाता है।
+
+यही कारण है कि बड़े Enterprise Micro Frontend Projects पहले 
+Shared Redux Architecture बनाते हैं, 
+
+और उसके बाद Applications के बीच Updates पहुँचाने के लिए 
+Event-based Communication (जैसे Custom Events) जोड़ते हैं। 
+
+इससे Architecture scalable, maintainable और 
+independently deployable बना रहता है।
+
+===========================================================
+
+*** More Explanations on - Shared Redux Part:
+
+सबसे बड़ी गलतफहमी यही होती है कि "Shared Redux" का मतलब 
+"एक ही Redux Store सभी Apps Use करेंगे"।
+
+ऐसा बिल्कुल नहीं होता।
+
+-----------------------------------------------------------
+
+Ques 09 : सबसे पहले समझो Redux Store क्या होता है?
+
+मान लो तुम्हारे घर में एक Notebook है।
+
+उस Notebook में लिखा है:
+User
+Theme
+Notification
+Language
+
+अगर तुम उस Notebook में कुछ बदलते हो,
+
+जैसे:
+Theme = Dark
+
+तो उसी Notebook को पढ़ने वाले सभी लोग Dark देखेंगे।
+Redux Store भी बिल्कुल ऐसी ही Notebook है।
+
+-----------------------------------------------------------
+
+Ques 10 : अब हमारे पास कितनी Applications हैं?
+
+Host
+Portal
+Admin
+
+अगर हर Application अपनी अलग Notebook रखे
+
+तो
+
+Host:
+User = Ankit
+Theme = Light
+
+Portal:
+User = Ankit
+Theme = Dark
+
+Admin:
+User = Ankit
+Theme = Light
+
+अब तीनों अलग-अलग State रखते हैं।
+
+यही आज की Problem है।
+
+अब Developer क्या सोचता है?
+
+वह कहता है:
+"चलो Host वाली Notebook ही सबको दे देते हैं।"
+
+Diagram
+
+                Host Store
+
+                  │
+
+        ┌─────────┴─────────┐
+
+        ▼                   ▼
+
+     Portal             Admin
+
+
+यानी:
+Host का Redux Store
+Portal भी Use करेगा
+Admin भी Use करेगा
+
+सुनने में अच्छा लगता है।
+
+लेकिन Enterprise में यह गलत माना जाता है।
+
+-----------------------------------------------------------
+
+Ques 10 : क्यों गलत?
+
+Problem 1:  Portal अकेले Run नहीं कर सकता।
+
+आज तुम Terminal में pnpm dev Portal का चलाते हो।
+
+Host Start नहीं किया।
+
+अब Portal कहेगा
+
+Host Store कहाँ है?
+
+Host नहीं है।
+
+Application Crash.
+
+-----------------------------------------------------------
+
+Problem 2 : Testing
+
+अगर Portal की Unit Testing करनी है
+
+तो पहले:
+Host Start करो
+फिर Store दो
+फिर Portal Test करो
+
+मतलब
+Portal Independent नहीं रहा।
+
+-----------------------------------------------------------
+
+Problem 3 : Deployment
+
+आज Host Production में है
+Portal का नया Version Deploy करना है।
+
+अगर Store Host में है तो:
+
+Portal --> Host पर Depend करेगा।
+
+Independent Deployment खत्म।
+
+इसीलिए Enterprise Projects इस Design को Avoid करते हैं।
+
+-----------------------------------------------------------
+
+### Now we talk about solutions:
+
+Ques 11 : अब Enterprise क्या करता है?
+
+Enterprise कहता है:
+Notebook Share मत करो।
+Notebook बनाने का तरीका Share करो।
+
+यही सबसे Important Line है।
+
+-----------------------------------------------------------
+
+Example::
+मान लो एक School है।
+
+Principal सभी Students को एक जैसी Blank Notebook देता है।
+
+Notebook का Format सबका Same है।
+
+Page 1 Contains: User
+Page 2 Contains: Theme
+Page 3 Contains: Notification
+
+लेकिन,
+Notebook किसकी है?
+Student की।
+
+एक Student लिखे:
+Theme = Dark
+
+दूसरे की Notebook नहीं बदलेगी।
+
+-----------------------------------------------------------
+
+Redux में भी यही होता है।
+
+*** हम Store नहीं Share करते।
+
+*** हम Store बनाने का तरीका Share करते हैं।
+
+-----------------------------------------------------------
+
+इसे Programming से समझो:
+
+Shared Package:
+packages/store
+
+इसके अंदर लिखा है:
+configureStore({
+reducers
+middleware
+})
+
+बस, यह केवल Recipe है।
+
+Store नहीं।
+
+-----------------------------------------------------------
+
+Another Example:
+
+जैसे Cake की Recipe।
+
+Egg
+Milk
+Sugar
+Flour
+
+Recipe सबको दे दो।
+
+लेकिन Cake हर कोई अपने घर में बनाएगा।
+
+Recipe Share हुई।
+Cake नहीं।
+
+-----------------------------------------------------------
+
+Redux में:
+
+Recipe = configureStore()
+
+अब Host Recipe पढ़ेगा और अपना Cake बनाएगा।
+
+-----------------------------------------------------------
+
+Host
+↓
+configureStore()
+↓
+Host Store
+
+Portal भी वही Recipe पढ़ेगा।
+
+Portal
+↓
+configureStore()
+↓
+Portal Store
+
+Admin भी वही करेगा।
+
+Admin
+↓
+configureStore()
+↓
+Admin Store
+
+अब देखो:
+Store कितने हैं?
+
+Host Store
+Portal Store
+Admin Store
+
+तीन।
+
+लेकिन,
+Reducers कितने हैं?
+
+एक ही Configuration।
+
+authReducer
+appReducer
+notificationReducer
+
+सबमें Same।
+
+-----------------------------------------------------------
+
+अब Question ye hai:
+
+अगर Store अलग-अलग हैं
+तो Shared Package का फायदा क्या?
+
+बहुत बड़ा फायदा।
+
+-----------------------------------------------------------
+
+पहले Host:
+configureStore({
+auth,
+app,
+theme,
+loader,
+notification
+})
+
+Portal --> फिर same configureStore Code:
+configureStore({
+auth,
+app,
+theme,
+loader,
+notification
+})
+
+Admin --> फिर वही।
+
+मतलब,
+तीन जगह Copy Paste.
+-----------------------------------------------------------
+
+बड़े Enterprise Projects में इससे भी बेहतर Pattern होता है:
+import { createAppStore } from "@assistmitra/store";
+const store = createAppStore();
+
+यह ज्यादा स्पष्ट बताता है कि हर App अपना नया Store Instance बना रहा है।
+
+-----------------------------------------------------------
+
+अब सबसे बड़ा Question:
+
+अगर Store अलग-अलग हैं तो, 
+Portal में Theme Dark हुई --> Host को कैसे पता चलेगा?
+
+यही Point लोग Miss करते हैं।
+
+-----------------------------------------------------------
+
+Shared Redux Communication नहीं है।
+
+यह केवल,
+Common State Model है।
+
+-----------------------------------------------------------
+
+उदाहरण:
+
+Host Store:
+Theme = Light
+
+Portal Store:
+Theme = Light
+
+अब Portal ने किया:
+Theme = Dark
+
+तो
+Portal Store:
+Theme = Dark
+
+Host Store अभी भी:
+Theme = Light
+ही रहेगा।
+
+क्यों?
+क्योंकि दोनों अलग Memory में हैं।
+
+तो Update कैसे होगा?
+यहीं से अगला Step आता है।
+
+-----------------------------------------------------------
+
+Step 3 : Custom Events
+
+Portal कहेगा:
+Theme Changed
+
+Host सुनेगा:
+Theme Changed
+
+Host अपना Redux Update करेगा।
+
+Admin भी सुनेगा।
+वह भी Update करेगा।
+
+-----------------------------------------------------------
+Diagram::
+
+Portal
+
+Theme = Dark
+        │
+        ▼
+Custom Event
+themeChanged
+
+   ┌─────────────┐
+   ▼             ▼
+Host         Admin
+
+updateStore() updateStore()
+
+
+अब तीनों Stores में:
+Theme = Dark
+हो जाएगा।
+-----------------------------------------------------------
+
+ध्यान दो:
+Theme अपने-आप Shared Redux से Sync नहीं हुई।
+
+Theme Custom Event की वजह से Sync हुई।
+Redux ने केवल State रखने का Standard Structure दिया।
+
+-----------------------------------------------------------
+
+आगे अगर Backend भी जुड़ जाए:
+
+मान लो किसी दूसरे Device से Notification आया।
+
+Server बोलेगा:
+Notification = 5
+
+WebSocket Event आया।
+
+Host Update करेगा।
+Portal Update करेगा।
+Admin Update करेगा।
+
+Diagram :
+
+    Server
+      │
+    WebSocket
+      │
+ ┌────┼────┐
+ ▼    ▼    ▼
+Host Portal Admin
+      │
+Redux Update
+
+-----------------------------------------------------------
+
+इसलिए Enterprise में पूरा Flow यही होता है:
+
+Step 1 : Props
+
+Host → Remote
+
+Host पहली बार Data देता है।
+
+Step 2 :  Shared Redux
+
+सभी Applications का State Structure, 
+Reducers, Actions, Types और 
+Business Logic एक जैसा रहता है।
+
+Step 3 :  Custom Events
+
+एक Application दूसरे को बताती है कि क्या बदला है।
+
+Step 4 : Redux Update
+
+जिस Application को Event मिलता है, 
+वह अपने Local Store को Update करती है।
+
+-----------------------------------------------------------
+
+Final Result:
+
+Host Store:
+Theme = Dark
+
+Portal Store:
+Theme = Dark
+
+Admin Store:
+Theme = Dark
+
+-----------------------------------------------------------
+
+Summary::
+
+एक लाइन में पूरी कहानी:
+
+01 : Props → पहली बार Host से Remote तक Data भेजने के लिए।
+
+02 : Shared Redux → सभी Applications में एक जैसा 
+                    Redux Structure और Business Logic रखने के लिए 
+                    (Store की Memory नहीं)।
+
+03 : Custom Events → अलग-अलग Applications को बताने के लिए 
+                    कि State बदल गई है।
+
+04 : Redux Update → हर Application अपना खुद का Local Store 
+                    Update करती है।
+
+===========================================================
+
+Ques::
+"Redux तो Action → Reducer → State Update करता है। 
+अगर Reducer Shared Package से आ रहा है, 
+तो तीनों Apps की State एक साथ Update क्यों नहीं होगी?"
+
+Answer: नहीं। क्योंकि Reducer Shared है, लेकिन Store Shared नहीं है।
+
+यहीं पर Reducer और Store का फर्क समझना जरूरी है।
+
+-----------------------------------------------------------
+
+*** Basic Flow of Redux::
+
+पहले Redux का पूरा Flow समझते हैं:
+
+Single React App में:
+
+Dispatch(Action)
+↓
+Reducer
+↓
+Store State Update
+↓
+React Re-render
+
+-----------------------------------------------------------
+
+उदाहरण:
+
+dispatch(changeTheme("dark"));
+
+Reducer:
+state.theme = "dark";
+
+फिर Store:
+theme = dark
+हो जाता है।
+
+यह बिल्कुल सही है।
+
+-----------------------------------------------------------
+
+Ques : लेकिन Store कहाँ रहता है?
+
+Ans : Store  --> RAM (Memory) में रहता है।
+
+उदाहरण:
+Chrome Browser में
+
+Tab 1
+Host : Memory A
+
+Portal : Memory B
+
+Admin : Memory C
+
+तीनों की Memory अलग है।
+
+-----------------------------------------------------------
+
+Ques : अब Shared Package क्या करता है?
+
+मान लो package में appSlice.ts है:
+
+const appSlice = createSlice({
+initialState: {
+theme: "light"
+},
+
+reducers: {
+changeTheme(){
+...
+}
+}
+})
+
+अब Host इसे Import करता है।
+import appReducer from "@assistmitra/store";
+
+Portal भी यही Import करता है।
+import appReducer from "@assistmitra/store";
+
+Admin भी।
+
+
+अब ध्यान दो।:
+तीनों ने एक ही Reducer Code Import किया।
+
+लेकिन
+तीनों ने Store अलग बनाया।
+
+-----------------------------------------------------------
+
+Host:
+const store = configureStore({
+reducer: appReducer
+})
+
+Portal:
+const store = configureStore({
+reducer: appReducer
+})
+
+Admin:
+const store = configureStore({
+reducer: appReducer
+})
+
+अब क्या बना?
+
+Host Store
+↓
+Reducer
+
+
+Portal Store
+↓
+Same Reducer
+
+
+Admin Store
+↓
+Same Reducer
+
+Reducer का Code एक है।
+
+लेकिन,
+State तीन अलग-अलग Objects हैं।
+
+-----------------------------------------------------------
+
+तुमने लिखा :
+same reducer update kar k package mein
+यहाँ एक छोटा सा Confusion है।
+
+Ans:
+Package में Reducer Runtime पर Update नहीं होता।
+
+Package सिर्फ Code है।
+
+जैसे
+function reducer(){
+
+...
+}
+
+यह Function है।
+State नहीं।
+
+State कहाँ है?
+Store में।
+
+Store कहाँ है??
+Host Memory
+Portal Memory
+Admin Memory
+
+तीनों अलग।
+
+-----------------------------------------------------------
+
+Diagram:
+
+Package
+↓
+Reducer Code
+
+Host:
+Store
+
+{
+
+theme:"light"
+
+}
+
+Portal:
+Store
+
+{
+
+theme:"light"
+
+}
+
+Admin:
+Store
+
+{
+
+theme:"light"
+
+}
+
+अब Portal:
+dispatch(changeTheme("dark"))
+
+क्या होगा?
+
+Portal का Reducer Run होगा।
+
+Portal Store Update होगा।
+
+Portal:
+theme = dark
+
+Host?
+theme = light
+
+Admin?
+theme = light
+
+
+क्यों?
+
+क्योंकि Dispatch किस Store पर हुआ?
+
+Portal Store पर।
+
+Host Store पर नहीं।
+
+अगर सच में एक Store होता
+
+तो Architecture ऐसा होता
+
+Host Store
+
+        ▲
+
+        │
+
+Portal Dispatch
+
+        │
+
+Admin Dispatch
+
+तब
+
+हाँ
+
+एक Dispatch से सब Update हो जाते।
+
+लेकिन
+
+यही Architecture Enterprise Avoid करता है।
+
+-----------------------------------------------------------
+
+अब तुम्हारा दूसरा Question
+
+"Phir teen alag configuration steps hi bas exclude hua?"
+
+Partially Correct.
+
+लेकिन फायदा सिर्फ इतना नहीं है कि configureStore वाली File हट गई।
+
+असल फायदा ये हैं:
+
+पहले Host:
+configureStore()
+reducers
+middleware
+types
+persist
+RTK Query
+listener
+
+Portal फिर वही।
+Admin फिर वही।
+
+अगर
+एक नया Reducer
+settingsReducer
+आया।
+
+तो
+तीनों Projects में Change करना पड़ेगा।
+
+Shared Package में
+एक बार Change।
+
+packages/store
+↓
+settingsReducer
+
+बस।
+
+अब:
+Host
+Portal
+Admin
+
+तीनों Automatically वही Structure Use करेंगे।
+Maintenance आसान हो गई।
+
+-----------------------------------------------------------
+
+अब सबसे Important Question
+
+Ques:
+Enterprise में तीनों Approach साथ में Use होती हैं?
+
+Ans:
+हाँ, लेकिन हर जगह तीनों नहीं।
+
+Requirement के हिसाब से चुनते हैं।
+
+Case 1:
+
+Host
+↓
+Portal
+
+एक बार Data भेजना है।
+
+जैसे:
+Current User
+Locale
+App Version
+
+तो
+Props
+
+Case 2 : पूरे App में:
+
+Theme
+Notification
+Loader
+Permissions
+
+का Common Structure चाहिए।
+
+तो
+✅ Shared Redux Package
+
+Case 3 : Portal ने Theme बदली।
+
+Host को भी पता चलना चाहिए।
+
+तो
+
+✅ Custom Event
+
+Case 4 : Backend से Notification आया।
+
+तो
+
+✅ WebSocket
+↓
+Redux Dispatch
+
+
+-----------------------------------------------------------
+### Real Enterprise Flow:
+
+Login
+↓
+Host API
+↓
+Props
+↓
+Portal
+
+
+Portal:
+
+Profile Updated
+↓
+Custom Event
+↓
+Host
+↓
+dispatch(updateUser())
+↓
+Redux Store Update
+↓
+UI Refresh
+
+
+Admin
+↓
+Same Event
+↓
+dispatch(updateUser())
+↓
+Admin Store Update
+
+
+-----------------------------------------------------------
+
+# एक और महत्वपूर्ण बात:
+
+कई Enterprise Projects में **Shared Redux Package** भी नहीं होता।
+
+वहाँ सिर्फ:
+- Props
+- Custom Events
+- Backend APIs
+
+से काम चलाया जाता है।
+
+और कुछ Projects में:
+
+- Shared Redux
+- Custom Events
+
+होते हैं, लेकिन Props बहुत कम इस्तेमाल होते हैं।
+
+इसलिए कोई एक Fixed Rule नहीं है।
+
+Architecture हमेशा इन बातों पर निर्भर करता है:
+- Applications कितनी Coupled हैं?
+- क्या वे Independently Deploy होती हैं?
+- क्या Shared State की ज़रूरत है?
+- Real-time Synchronization चाहिए या नहीं?
+
+-----------------------------------------------------------
+
+## मेरी Recommendation (और यही बड़े Enterprise MFE Projects में आम Pattern है)
+
+- **Props** → Initial Data Injection (Host → Remote)
+- **Shared Redux Package** → Common Redux Architecture (Slices, Reducers, Types, Middleware, RTK Query Setup)
+- **Custom Events** → Different MFEs के बीच State Change Notify करना
+- **Backend/WebSocket/BroadcastChannel** → Cross-tab, Cross-device या Real-time Updates
+
+इस तरह हर App का अपना Local Store रहता है, 
+लेकिन सभी Apps एक जैसा Redux Structure Follow करते हैं
+
+===========================================================
+
+✅ Phase 7.6.3 — Event Communication (Custom Events)
+
+--------------
+Part 1:
+--------------
+
+सबसे पहले Recap
+
+अभी तक हमारे पास तीन Applications हैं।
+
+          Host
+         /    \
+        /      \
+   Portal      Admin
+
+तीनों अलग-अलग React Applications हैं।
+
+
+हर Application:
+
+अलग Build होती है।
+अलग Deploy होती है।
+अलग Run हो सकती है।
+
+यही Micro Frontend है।
+
+-----------------------------------------------------------
+
+Step 1 — Props Communication:
+
+अभी तक हमने यही किया।
+
+Host:
+const user = {
+    id:1,
+    name:"Ankit"
+}
+
+<Portal user={user}/>
+
+Portal:
+function Portal({user}){
+
+}
+
+Flow:
+------
+Host
+↓
+Props
+↓
+Portal
+
+यह Simple है।
+
+लेकिन इसमें एक Limitation है।
+
+मान लो:
+Portal में User ने अपना Profile Update किया।
+
+Portal
+↓
+Update Name
+↓
+Ankit Kumar
+
+Ques 01: अब Host को कैसे पता चले?
+
+Props तो केवल:
+Parent
+↓
+Child
+जाते हैं।
+
+Child अपने आप Parent को नहीं बता सकता।
+
+यहीं से Event Communication की जरूरत शुरू होती है।
+
+-----------------------------------------------------------
+
+Ques 02: Event आखिर होता क्या है?
+
+सबसे पहले Browser का Event समझो।
+
+तुमने JavaScript में लिखा:
+
+button.addEventListener("click",()=>{
+    console.log("Clicked");
+})
+
+जब Button Click हुआ:
+तो Browser ने एक Event भेजा।
+
+नाम क्या था?
+click
+
+और
+Listener ने उसे Receive किया।
+
+Flow:
+------
+
+User
+↓
+Click
+↓
+Browser
+↓
+Event
+↓
+Listener
+
+एक और Example:
+
+Keyboard
+keydown
+Mouse
+mousemove
+Window
+resize
+
+-----------------------------------------------------------
+
+Ques 03:
+Browser पहले से हजारों Events देता है।
+लेकिन क्या हम अपना Event बना सकते हैं?
+
+Ans: हाँ।
+
+यही सबसे बड़ी बात है।
+
+JavaScript में:
+window.dispatchEvent(
+   new CustomEvent("themeChanged")
+)
+
+अब Browser ने
+एक नया Event बनाया:
+themeChanged
+
+यह Browser का Default Event नहीं है।
+यह हमारा अपना Event है।
+
+इसे कहते हैं : Custom Event
+
+अब दूसरा Application इसे सुन सकता है।
+window.addEventListener("themeChanged",()=>{
+
+})
+
+अब जब भी themeChanged आएगा Listener Run हो जाएगा।
+
+-----------------------------------------------------------
+
+Diagram:
+---------
+
+Portal
+↓
+dispatchEvent()
+↓
+Browser
+↓
+themeChanged Event
+↓
+Host Listener
+
+ध्यान दो।
+
+Portal ने Host को Direct Call नहीं किया।
+
+Portal ने केवल Browser से कहा
+
+"अगर कोई सुन रहा है तो बता देना कि Theme बदल गई।"
+
+यही Event Driven Architecture है।
+
+यही Micro Frontend में Use होता है
+
+-----------------------------------------------------------
+
+Host
+Portal
+Admin
+
+तीनों Browser के अंदर ही चल रहे हैं।
+
+सबका Common क्या है?
+
+window
+
+सभी Applications उसी window को Access कर सकते हैं।
+
+इसलिए,
+
+Portal:
+window.dispatchEvent(...)
+कर सकता है।
+
+Host:
+window.addEventListener(...)
+कर सकता है।
+
+-----------------------------------------------------------
+
+Diagram:
+---------
+
+              Browser
+
+              window
+
+         ▲       ▲       ▲
+
+         │       │       │
+
+      Host    Portal   Admin
+
+Window सभी को दिखाई देता है।
+
+इसलिए Communication Possible है।
+
+-----------------------------------------------------------
+
+अब Question
+
+अगर ऐसा है
+तो हम हर जगह
+window.dispatchEvent()
+ही क्यों न लिखें?
+
+Ans:
+Enterprise ऐसा नहीं करता।
+
+क्यों?
+
+मान लो:
+
+Host
+में लिखा
+window.dispatchEvent(
+ new CustomEvent("login")
+)
+
+Portal
+में
+window.addEventListener(
+"login"
+)
+
+Admin
+में
+window.addEventListener(
+"login"
+)
+
+अब 20 Applications हो गई।
+and
+50 Events हो गए।
+
+
+किसी ने login लिखा
+
+किसी ने Login
+
+किसी ने LOGIN
+
+किसी ने userLogin
+
+So,
+सब टूट जाएगा।
+
+इसलिए Enterprise क्या करता है?
+
+एक Central Place बनाता है।
+
+यहीं से आता है:
+packages/event-bus
+-----------------------------------------------------------
+
+Ques : Event Bus क्या होता है?
+
+Ans:
+सबसे पहले Bus का Meaning समझो।
+
+मान लो एक City है।
+
+Host
+Portal
+Admin
+
+तीनों अलग-अलग Offices हैं।
+
+अगर Host को Portal को Message भेजना है।
+
+तो दो तरीके हैं।
+
+पहला:
+------
+
+Direct Call
+
+Host ────────► Portal
+
+फिर
+
+Portal को Admin को भेजना है।
+
+Portal ────────► Admin
+
+फिर Admin को Host को।
+
+Network बहुत Complex हो जाएगा।
+
+दूसरा तरीका
+-----------
+
+एक Central Bus बना दो।
+
+              Bus
+        ▲     ▲      ▲
+        │     │      │
+      Host  Portal  Admin
+
+अब Host बोलेगा:
+
+Bus --> Theme Changed
+
+Bus बोलेगा "जो सुनना चाहता है सुन लो"
+
+Portal सुन लेगा।
+
+Admin भी सुन लेगा।
+
+यही Event Bus है।
+
+यह कोई अलग Technology नहीं है।
+
+यह केवल एक Pattern है।
+
+-----------------------------------------------------------
+
+Ques : हमारे Project में Event Bus क्या करेगा?
+
+हम
+
+packages
+└── event-bus
+
+बनाएँगे।
+
+इसके अंदर events.ts रखेंगे 
+
+वहाँ सभी Event Names को रखेंगे|
+
+उदाहरण:
+export const EVENTS = {
+LOGIN,
+LOGOUT,
+THEME_CHANGED,
+LANGUAGE_CHANGED
+}
+
+अब कोई गलती से themechanged नहीं लिखेगा।
+
+सब एक ही Constant Use करेंगे।
+
+-----------------------------------------------------------
+
+* emit.ts:
+
+इसका काम होगा Event भेजना।
+
+आज हम window.dispatchEvent(...) लिखते हैं।
+
+लेकिन,
+
+कल बस emit(EVENTS.LOGIN,data) लिखना होगा |
+
+-----------------------------------------------------------
+
+* subscribe.ts:
+
+आज हम window.addEventListener(...) लिखते हैं।
+
+लेकिन
+
+कल बस subscribe(EVENTS.LOGIN,callback) लिखना होगा |
+
+-----------------------------------------------------------
+
+* index.ts:
+
+Public Export ताकि
+
+Host, Portal, Admin
+
+बस
+import {
+ emit,
+ subscribe
+}
+करें।
+
+-----------------------------------------------------------
+
+Complete Flow:
+
+#Portal:
+
+User Updated
+↓
+emit(USER_UPDATED,user)
+↓
+Browser Window
+↓
+Host
+↓
+subscribe(USER_UPDATED)
+↓
+Redux Update
+↓
+UI Refresh
+
+
+Admin भी वही
+subscribe(USER_UPDATED)
+↓
+Redux Update
+
+-----------------------------------------------------------
+
+Ques : तो Event Bus क्या Share कर रहा है?
+
+ध्यान देना।
+
+यह भी Redux की तरह
+
+Live Data Share नहीं कर रहा।
+
+यह केवल Message भेज रहा है।
+
+जैसे:
+"Theme बदली"
+"Logout हुआ"
+"Notification आई"
+
+बस।
+
+Data Receive करके हर Application अपना Redux Update करेगी।
+
+-----------------------------------------------------------
+
+इसलिए पूरा Architecture ऐसा बनता है:
+
+            Event Bus
+
+    emit()      |    subscribe()
+                │              
+──────────────--┼──────────────--
+      │         │               │
+    Host        Portal          Admin
+      │         │               │
+ Local Store    Local Store     Local Store
+
+हर Application का Store अलग है।
+
+लेकिन,
+Communication एक Common Bus से होता है।
+
+-----------------------------------------------------------
+
+अब एक और बात:
+
+Ques : क्या event-bus नाम Professional है?
+
+हाँ, यह बहुत Common और Industry Standard नाम है।
+
+लेकिन Enterprise Projects में कई Teams Domain के हिसाब से 
+बेहतर नाम रखती हैं।
+
+कुछ Professional विकल्प:
+
+Package Name	
+@assistmitra/event-bus	
+@assistmitra/events	 
+@assistmitra/messaging	
+@assistmitra/event-system	
+@assistmitra/communication	
+@assistmitra/application-events	
+@assistmitra/runtime-events	
+@assistmitra/app-communication	
+@assistmitra/message-bus
+@assistmitra/shell-events	
+
+Thus,
+packages/
+    communication/
+        emit.ts
+        subscribe.ts
+        events.ts
+        index.ts
+
+या
+
+@assistmitra/app-communication
+
+क्यों?
+
+क्योंकि आज केवल Custom Events हैं, लेकिन भविष्य में इसी Package में:
+Custom Events
+BroadcastChannel
+MessageChannel
+Cross-tab Communication
+Runtime Messaging
+Event Utilities
+
+सब आ सकते हैं।
+
+इस स्थिति में communication या app-communication नाम 
+event-bus से ज्यादा Future-proof और 
+Enterprise-friendly माना जाता है।
+
+-----------------------------------------------------------
+
+Summary:
+
+1. Props → Host पहली बार Remote को Data देता है।
+
+
+2. Shared Redux Package → सभी Applications का Redux Structure 
+                            (Reducers, Actions, Types, Middleware) 
+                            एक जैसा रखता है।
+
+
+3. Event Bus / Communication Package → 
+                                Applications एक-दूसरे को 
+                                बताते हैं कि क्या बदला है।
+
+
+4. हर Application → Event Receive करके अपने Local Redux Store को 
+                    Update करती है।
+
+
+5. यही Pattern बड़े Enterprise Micro Frontend Architectures में सबसे 
+                    अधिक देखने को मिलता है क्योंकि इससे 
+                    Applications loosely coupled, 
+                    independently deployable, 
+                    और maintainable रहती हैं।
+
+
+-------------------------------------------------------------
+
+--------------
+Part 2:
+--------------
+
+अब हम AssistMitra Project के हिसाब से 
+एक Real Enterprise Example लेते हैं।
+
+मैं Redux को अभी बीच में नहीं लाऊँगा, 
+ताकि केवल Event Communication समझ आए।
+
+-----------------------------------------------------------
+
+हमारा Scenario:
+
+मान लो User Host में Login करता है।
+
+Host को API से User मिलता है।
+{
+   id: 1,
+   name: "Ankit",
+   role: "Doctor"
+}
+
+Host चाहता है कि:
+
+Portal को भी पता चले
+Admin को भी पता चले
+
+लेकिन,
+Host, Portal को Direct Import नहीं करेगा।
+
+Portal भी Host को Import नहीं करेगा।
+
+यानी ❌ ऐसा नहीं होगा:
+
+Host
+↓
+Portal.updateUser()
+↓
+Admin.updateUser()
+
+क्यों?
+
+क्योंकि दोनों Independent Applications हैं।
+
+इसलिए Event भेजेंगे
+
+Host बोलेगा "Login हो गया"
+
+बस।
+
+कौन सुन रहा है,
+
+उससे Host को कोई मतलब नहीं।
+
+Folder Structure
+packages
+│
+└── communication
+    │
+    ├── events.ts
+    ├── emit.ts
+    ├── subscribe.ts
+    └── index.ts
+
+-----------------------------------------------------------
+
+Step 1 - events.ts
+
+यहाँ केवल Event Names रहेंगे।
+
+export const EVENTS = {
+    USER_LOGIN: "USER_LOGIN",
+    USER_LOGOUT: "USER_LOGOUT",
+    THEME_CHANGED: "THEME_CHANGED"
+};
+
+इसका फायदा?
+
+अगर 20 Applications हैं
+
+सब यही Import करेंगे।
+
+कोई
+login
+LOGIN
+userLogin
+जैसी Typo नहीं करेगा।
+
+-----------------------------------------------------------
+
+Step 2 - emit.ts
+
+यही Event भेजेगा।
+
+import { EVENTS } from "./events";
+
+export const emit = (eventName, payload) => {
+    window.dispatchEvent(
+        new CustomEvent(eventName, {
+            detail: payload
+        })
+    );
+};
+
+ध्यान दो:
+इसका काम केवल
+Message भेजना
+है।
+
+बस।
+
+-----------------------------------------------------------
+
+Step 3 - subscribe.ts
+export const subscribe = (
+    eventName,
+    callback
+) => {
+    const handler = (event) => {
+        callback(event.detail);
+    };
+    window.addEventListener(eventName, handler);
+
+    return () => {
+        window.removeEventListener(eventName, handler);
+    };
+};
+
+इसका काम Message सुनना।
+
+अब Host Login हुआ।
+
+const currentUser = {
+    id:1,
+    name:"Ankit",
+    role:"Doctor"
+}
+
+अब Host करेगा:
+
+import { emit } from "@assistmitra/communication";
+import { EVENTS } from "@assistmitra/communication";
+
+emit(EVENTS.USER_LOGIN,currentUser);
+
+बस।
+
+Host ने Message भेज दिया।
+
+Host को नहीं पता
+
+Portal खुला है या नहीं।
+
+Admin खुला है या नहीं।
+
+कोई फर्क नहीं।
+
+-----------------------------------------------------------
+
+अब Portal
+
+Portal Login Event सुन रहा है।
+import {
+subscribe,
+EVENTS
+} from "@assistmitra/communication";
+
+useEffect(()=>{
+const unsubscribe =
+subscribe(
+EVENTS.USER_LOGIN,
+(user)=>{
+console.log(user);
+}
+);
+return unsubscribe;
+},[]);
+
+जब Host Event भेजेगा
+
+Portal को मिलेगा:
+
+{
+ id:1,
+ name:"Ankit",
+ role:"Doctor"
+}
+
+Admin वही करेगा।
+
+subscribe(
+EVENTS.USER_LOGIN,
+(user)=>{
+console.log(user);
+}
+)
+
+अब Admin को भी वही Data मिल गया।
+
+-----------------------------------------------------------
+
+Complete Flow:
+
+                 Host
+
+      emit(USER_LOGIN,user)
+                    │
+                    ▼
+        window.dispatchEvent()
+                    │
+                    ▼
+          Browser Event Queue
+
+           USER_LOGIN Event
+             ▲            ▲
+             │            │
+      Portal Listener   Admin Listener
+             │            │
+             ▼            ▼
+        Callback()     Callback()
+             │            │
+             ▼            ▼
+        Update UI      Update UI
+
+-----------------------------------------------------------
+
+अब समझते हैं
+
+Ques 01 : emit क्या है?
+
+Ans:
+emit का Meaning है --> Event भेजना
+
+जैसे:
+तुम WhatsApp पर Message भेजते हो।
+
+Hi
+
+बस भेज दिया।
+
+कौन पढ़ेगा
+
+तुम्हें नहीं पता।
+
+Code:
+emit(
+EVENTS.USER_LOGIN,
+user
+)
+
+यानी "सुनो सभी लोग"
+
+User Login हुआ है।
+
+-----------------------------------------------------------
+
+Ques 02 : subscribe क्या है?
+
+subscribe का मतलब
+
+Ans:
+मैं यह Event सुनना चाहता हूँ।
+
+जैसे:
+WhatsApp Group में Join होना।
+
+अब कोई Message भेजेगा
+
+तो तुम्हें मिलेगा।
+
+Code:
+subscribe(
+EVENTS.USER_LOGIN,
+callback
+)
+
+यानी अगर USER_LOGIN आए
+
+तो मुझे बता देना।
+
+-----------------------------------------------------------
+
+Ques 03 : emit और subscribe दोनों क्यों?
+
+Ans:
+अगर केवल emit होगा।
+
+Host
+↓
+emit()
+
+तो 
+कोई सुन ही नहीं रहा।
+
+Message Lost।
+
+अगर
+केवल subscribe होगा।
+
+Portal
+↓
+subscribe()
+
+लेकिन
+
+किसी ने Event भेजा ही नहीं।
+
+तो
+कुछ नहीं होगा।
+
+इसलिए,
+दोनों साथ चाहिए।
+
+-----------------------------------------------------------
+
+Diagram:
+
+Host:
+
+emit()
+↓
+Browser
+↓
+Portal:
+subscribe()
+↓
+callback()
+
+-----------------------------------------------------------
+Real Life Example::
+
+Door Bell.
+Visitor
+↓
+Bell Press
+↓
+Bell Sound
+↓
+Home Owner Opens Door
+
+Visitor क्या है?
+emit()
+
+Bell क्या है?
+Event
+
+Home Owner
+subscribe()
+
+अगर Bell Press नहीं हुई
+Owner नहीं आएगा।
+
+अगर Owner घर में नहीं
+Bell बजती रहेगी।
+
+कोई नहीं खोलेगा।
+
+दोनों जरूरी हैं।
+
+-----------------------------------------------------------
+
+Ques 04 : अब Redux कहाँ आएगा?
+
+अभी तक Portal सिर्फ console.log(user) कर रहा है।
+
+असल Project में यह करेगा:
+
+subscribe(
+EVENTS.USER_LOGIN,
+(user)=>{
+dispatch(
+setCurrentUser(user)
+);
+}
+)
+
+Means dispatch
+अब Portal का Redux Store Update।
+
+Admin भी :
+
+dispatch(
+setCurrentUser(user)
+)
+
+करेगा।
+
+-----------------------------------------------------------
+
+Complete Flow:
+
+Host
+↓
+emit(USER_LOGIN)
+↓
+Browser Event
+↓
+Portal
+↓
+dispatch()
+↓
+Portal Redux Update
+
+────────────────────────
+
+Host
+↓
+emit(USER_LOGIN)
+↓
+Browser Event
+↓
+Admin
+↓
+dispatch()
+↓
+Admin Redux Update
+
+-----------------------------------------------------------
+
+अब सबसे महत्वपूर्ण बात
+
+Revision:
+
+Ques 05 : अगर Shared Redux है तो Event क्यों?
+
+अब इसका उत्तर स्पष्ट दिखता है।
+
+Event Bus केवल सूचना (Notification) देता है कि "कुछ हुआ है"।
+
+Example:
+USER_LOGIN
+THEME_CHANGED
+LOGOUT
+PROFILE_UPDATED
+
+लेकिन State कहाँ Update होगी?
+
+हर Application अपने Local Redux Store में।
+
+यानी:
+Event Bus = "Breaking News"
+Redux = "अपनी Local Diary"
+
+Breaking News सबको एक साथ मिलती है, 
+लेकिन हर व्यक्ति अपनी Diary में खुद लिखता है।
+
+-----------------------------------------------------------
+
+*** Final Enterprise Flow (AssistMitra)::
+
+
+                Host
+
+        Login Successful
+                │
+                ▼
+ emit(USER_LOGIN, currentUser)
+                │
+                ▼
+        packages/communication
+                │
+                ▼
+         Browser Custom Event
+         ┌────────┴────────┐
+         ▼                 ▼
+      Portal            Admin
+    subscribe()         subscribe()
+         ▼                 ▼
+  dispatch(setUser)  dispatch(setUser)
+         ▼                 ▼
+  Portal Store        Admin Store
+         ▼                 ▼
+    UI Updated        UI Updated
+
+
+यही Pattern बड़े Enterprise Micro Frontend Projects में 
+सबसे अधिक उपयोग किया जाता है क्योंकि इससे:
+
+Host को यह जानने की जरूरत नहीं होती कि कौन-कौन सुन रहा है।
+
+Portal और Admin को Host की Internal Implementation की 
+जानकारी नहीं होती।
+
+सभी Applications independently run, test, और deploy हो सकती हैं, 
+And Event के माध्यम से आपस में Communication कर सकती हैं।
+
+================================================================
+

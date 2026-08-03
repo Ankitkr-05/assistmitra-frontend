@@ -1,0 +1,5026 @@
+Every package.json is different depending on what the package is.
+
+Let's use your @assistmitra/ui package as an example.
+
+Rule 1: First identify what this folder is
+
+Ask yourself:
+
+What is packages/ui?
+
+Answer:
+
+It is not an application.
+It is not a backend service.
+It is not something to publish to npm.
+It is an internal shared library.
+
+Once you know that, you can determine what belongs in its package.json.
+
+Rule 2: Every package needs a name
+"name": "@assistmitra/ui"
+
+Why?
+
+Because later you want to write:
+
+import { PrimaryButton } from "@assistmitra/ui";
+
+instead of:
+
+import PrimaryButton from "../../../../packages/ui/src/components/Button";
+
+The package name becomes the import path.
+
+Rule 3: Version
+"version": "1.0.0"
+
+Every package has a version.
+
+Even if it's private.
+
+Large companies often version internal packages too.
+
+Rule 4: private
+"private": true
+
+Ask:
+
+Will I publish this package to npm?
+
+No.
+
+Then:
+
+"private": true
+
+Always.
+
+Rule 5: type
+"type": "module"
+
+Ask:
+
+Is my entire workspace using ES Modules?
+
+Yes.
+
+Then every package should also use ES Modules.
+
+Rule 6: main
+
+This is the one that usually confuses everyone.
+
+Think of it like this:
+
+A package has one front door.
+
+When someone writes:
+
+import { Button } from "@assistmitra/ui";
+
+Node (or the bundler) asks:
+
+Where should I enter this package?
+
+That answer is:
+
+"main": "./src/index.ts"
+
+It means:
+
+@assistmitra/ui
+      │
+      ▼
+src/index.ts
+
+Everything that this package exports comes from there.
+
+Imagine this:
+
+ui/
+
+components/
+
+Button.tsx
+
+Card.tsx
+
+Avatar.tsx
+
+src/
+
+index.ts
+
+Inside index.ts
+
+export { default as Button } from "../components/Button";
+
+export { default as Card } from "../components/Card";
+
+export { default as Avatar } from "../components/Avatar";
+
+Now another application writes:
+
+import { Button } from "@assistmitra/ui";
+
+Node reads:
+
+main
+
+↓
+
+src/index.ts
+
+↓
+
+Button
+
+That's why main exists.
+
+Rule 7: types
+"types": "./src/index.ts"
+
+This is for TypeScript.
+
+It tells TS:
+
+"If someone imports this package, this file contains its type information."
+
+Later, after we build packages, this may change to:
+
+"types": "./dist/index.d.ts"
+
+For now we're pointing directly to the source because we haven't added a build process yet.
+
+Rule 8: files
+"files": [
+  "src"
+]
+
+Suppose someday you publish this package.
+
+You don't want this:
+
+node_modules
+
+.git
+
+.vscode
+
+coverage
+
+docs
+
+README draft
+
+to be included.
+
+Only this:
+
+src
+
+will be part of the package.
+
+Even though it's private, keeping files is a good habit.
+
+What should be removed?
+
+Since we're not using them, I'd remove:
+
+"description": ""
+"keywords": []
+"author": ""
+"license": "ISC"
+
+These add no value for an internal workspace package.
+
+===========================================================
+Why install the same packages in every application?
+
+This is one of the biggest misunderstandings about Module Federation.
+
+People think:
+
+"Host already has MUI, Redux and React, so remotes don't need them."
+
+That's not how Module Federation works.
+
+Every application is independently buildable
+
+For example:
+
+host-web
+
+should run independently.
+
+portal-web
+
+should also run independently.
+
+admin-web
+
+should also run independently.
+
+A frontend developer should be able to work only on portal-web without starting host-web.
+
+That means portal-web must have its own package.json with:
+
+React
+MUI
+Redux
+Router
+etc.
+
+Otherwise it won't compile or run locally.
+
+Then what's the benefit of Module Federation?
+
+The benefit comes at runtime, not at installation.
+
+Suppose:
+
+host-web
+
+has:
+
+react
+react-dom
+@mui/material
+
+and
+
+portal-web
+
+also has:
+
+react
+react-dom
+@mui/material
+
+Normally, this would duplicate them in the browser.
+
+With Module Federation, we configure these as shared singletons.
+
+Example:
+
+shared: {
+  react: {
+    singleton: true,
+  },
+  "react-dom": {
+    singleton: true,
+  },
+  "@mui/material": {
+    singleton: true,
+  },
+}
+
+Now:
+
+portal-web depends on React.
+host-web depends on React.
+But the browser loads only one instance.
+
+So:
+
+Development → each app is independent.
+Production → shared libraries are downloaded only once.
+
+This is exactly how large enterprise MFEs are designed.
+
+===========================================================
+Error:
+
+
+Solutions::
+
+Step 1: Check package.json
+
+Open the root assistmitra-frontend/package.json.
+
+Do you have both of these?
+
+"packageManager": "pnpm@11.13.0"
+
+and
+
+"devEngines": {
+  "packageManager": {
+    "name": "pnpm",
+    "version": "^11.13.0",
+    "onFail": "download"
+  }
+}
+
+If yes,
+
+remove the entire devEngines section.
+
+Keep only:
+
+"packageManager": "pnpm@11.13.0"
+
+The warning:
+
+packageManager and devEngines.packageManager specify different versions
+
+will disappear.
+
+Step 2: Delete node_modules
+
+From the root of assistmitra-frontend delete:
+
+node_modules
+
+Delete also:
+
+pnpm-lock.yaml
+
+Do not delete:
+
+package.json
+pnpm-workspace.yaml
+turbo.json
+Step 3: Verify .npmrc
+
+At the root, open .npmrc.
+
+If you have anything like:
+
+virtual-store-dir=...
+
+or
+
+store-dir=...
+
+remove those lines.
+
+For now, .npmrc should only contain:
+
+auto-install-peers=true
+strict-peer-dependencies=false
+Step 4: Install again
+
+From the workspace root:
+
+pnpm install
+
+This recreates the workspace using the correct virtual store.
+
+Step 5: Install libraries
+
+Now go to:
+
+cd apps/host-web
+
+Run:
+
+pnpm add react-router @reduxjs/toolkit react-redux @mui/material @emotion/react @emotion/styled @mui/icons-material react-hook-form zod @hookform/resolvers framer-motion dayjs react-hot-toast lucide-react axios
+
+It should work.
+
+===========================================================
+
+Why not keep one root .env?
+
+Because these are independently deployed Micro Frontends.
+
+Tomorrow:
+
+Host
+↓
+
+host.assistnow.com
+Portal
+↓
+
+portal.assistnow.com
+Admin
+↓
+
+admin.assistnow.com
+
+Each application will have its own CI/CD pipeline and its own environment variables.
+
+Keeping them separate is the enterprise approach.
+
+===========================================================
+
+Recommended Enterprise Architecture
+
+Instead of:
+
+// ❌ packages/api-client/src/config/apiConfig.ts
+
+export const apiConfig = {
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+  timeout: 30000,
+};
+
+We'll design the package to accept configuration from the consuming application.
+
+Step 1 — Define the configuration type
+
+Path
+
+packages/api-client/src/config/apiConfig.ts
+export interface ApiClientConfig {
+  baseURL: string;
+  timeout?: number;
+  withCredentials?: boolean;
+}
+
+Notice there is no implementation yet.
+
+This file only defines the contract.
+
+Step 2 — Create the Axios client factory
+
+Instead of exporting one global instance, export a factory.
+
+Path
+
+packages/api-client/src/client.ts
+import axios, { AxiosInstance } from "axios";
+import { ApiClientConfig } from "./config/apiConfig";
+
+export const createApiClient = (
+  config: ApiClientConfig,
+): AxiosInstance => {
+  return axios.create({
+    baseURL: config.baseURL,
+    timeout: config.timeout ?? 30000,
+    withCredentials: config.withCredentials ?? true,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+  });
+};
+Why is this better?
+
+Now packages/api-client knows nothing about Vite.
+
+Later, in host-web:
+
+import { createApiClient } from "@assistmitra/api-client";
+
+export const apiClient = createApiClient({
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+});
+
+In portal-web:
+
+export const apiClient = createApiClient({
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+});
+
+In admin-web:
+
+export const apiClient = createApiClient({
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+});
+
+Or in tests:
+
+createApiClient({
+    baseURL: "http://localhost:4000"
+});
+
+No changes to the shared package.
+
+Why use a factory instead of a singleton?
+
+This is the pattern commonly used in enterprise SDKs because it allows:
+
+Different base URLs if needed.
+Easier testing with mock servers.
+Multiple API clients (e.g., auth API, payment API, notification API).
+Independence from environment-specific tooling.
+What about interceptors?
+
+We'll add them inside createApiClient:
+
+const apiClient = axios.create(...);
+
+apiClient.interceptors.request.use(...);
+
+apiClient.interceptors.response.use(...);
+
+return apiClient;
+
+This ensures every created client gets the same behavior automatically.
+
+===========================================================
+
+STEP 6.4.1 — Install Application Dependencies
+
+Path:
+apps/host-web
+
+Run CMD:
+pnpm add react-router @reduxjs/toolkit react-redux 
+react-hook-form zod @hookform/resolvers framer-motion 
+lucide-react dayjs react-hot-toast axios
+
+----------------------------------------------------------------
+| Package             | Purpose                                |
+| ------------------- | ---------------------------------------|
+| react-router        | Routing                                |
+| @reduxjs/toolkit    | State Management                       |
+| react-redux         | Redux Provider                         |
+| react-hook-form     | Forms                                  |
+| zod                 | Validation                             |
+| @hookform/resolvers | RHF + Zod                              |
+| framer-motion       | Animations                             |
+| lucide-react        | Icons                                  |
+| dayjs               | Date Handling                          |
+| react-hot-toast     | Notifications                          |
+| axios               | API Calls (may be used directly in app |
+|                     | bootstrap/tests;                       |
+|                     | shared client remains preferred)       |
+----------------------------------------------------------------
+
+===========================================================
+
+Ques: What does "Provider" mean here?
+
+Ans:
+In software architecture, Bootstrap means:
+The code that initializes (starts) the application 
+before rendering it.
+
+It's simply the application startup layer.
+
+For example:
+App Start
+      ↓
+Load Environment
+      ↓
+Initialize Providers
+      ↓
+Initialize Router
+      ↓
+Initialize Redux
+      ↓
+Initialize Theme
+      ↓
+Render App
+
+This startup process is called bootstrapping.
+A bootstrap folder usually contains startup logic, for example:
+bootstrap/
+    initializeSentry.ts
+    initializeAnalytics.ts
+    initializeMSW.ts
+    initializeFirebase.ts
+
+These are one-time initialization tasks 
+performed when the application starts.
+
+Ques: Why create a Providers folder?
+
+Ans:
+Instead of putting everything in main.tsx:
+<BrowserRouter>
+  <Provider store={store}>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Toaster />
+      <App />
+    </ThemeProvider>
+  </Provider>
+</BrowserRouter>
+
+Imagine 2 years later.
+BrowserRouter
+Redux
+PersistGate
+ThemeProvider
+LocalizationProvider
+QueryProvider
+SocketProvider
+FeatureFlagsProvider
+PermissionProvider
+NotificationProvider
+ErrorBoundary
+AnalyticsProvider
+PerformanceProvider
+AccessibilityProvider
+...
+
+Your main.tsx becomes 200+ lines.
+Instead, enterprise projects do this:
+ReactDOM.createRoot(...).render(
+  <BrowserRouter>
+    <AppProviders>
+      <App />
+    </AppProviders>
+  </BrowserRouter>
+);
+
+Now all initialization lives in one place.
+
+**Important::
+The providers folder should contain 
+components that wrap the React application 
+with global context/providers, such as:
+
+Redux Provider
+Theme Provider
+Authentication Provider
+Toast Provider
+Query Provider (if used)
+Localization Provider
+Error Boundary Provider
+
+An AppProviders.tsx component that 
+composes all of these belongs naturally here.
+
+Example:
+<AppProviders>
+    <App />
+</AppProviders>
+Then what does main.tsx look like?
+
+It stays clean:
+
+<React.StrictMode>
+  <BrowserRouter>
+    <AppProviders>
+      <App />
+    </AppProviders>
+  </BrowserRouter>
+</React.StrictMode>
+In the future
+
+As the application grows, 
+AppProviders.tsx will 
+evolve into something like:
+
+<ReduxProvider>
+  <ThemeProvider>
+    <CssBaseline />
+    <LocalizationProvider>
+      <Toaster />
+      <AuthProvider>
+        {children}
+      </AuthProvider>
+    </LocalizationProvider>
+  </ThemeProvider>
+</ReduxProvider>
+
+This keeps main.tsx stable while allowing 
+providers to evolve independently.
+
+===========================================================
+
+Error related to import.meta.env:
+
+If we get error related to import.meta.env
+in store on using:
+export const store = configureStore({
+  reducer: rootReducer,
+  devTools: import.meta.env.DEV,
+});
+
+Then below be the reason and its fix.
+
+This error is related to import.meta.env, 
+but it's actually a TypeScript typing issue, 
+not a Vite or environment variable issue.
+
+Code:
+export const store = configureStore({
+  reducer: rootReducer,
+  devTools: import.meta.env.DEV,
+});
+
+The error is:
+Property 'env' does not exist on type 'ImportMeta'.
+
+Notice it doesn't say:
+VITE_API_BASE_URL not found
+
+It says:
+'env' does not exist
+
+That means TypeScript doesn't even know 
+that import.meta should have an env property.
+
+What is import.meta?
+
+import.meta is a standard JavaScript feature 
+introduced with ES Modules.
+
+Example:
+console.log(import.meta);
+
+It contains metadata about the current module.
+However, JavaScript itself does not 
+define import.meta.env.
+
+Ques: Who adds env?
+
+Ans:
+This is where Vite comes in.
+Vite extends import.meta and injects:
+import.meta.env
+
+For example:
+import.meta.env.DEV
+import.meta.env.PROD
+import.meta.env.MODE
+import.meta.env.BASE_URL
+import.meta.env.VITE_API_BASE_URL
+
+These are Vite-specific additions, 
+not standard JavaScript.
+
+Ques: Then why does TypeScript complain?
+
+Ans:
+TypeScript checks types before your code runs.
+It knows about:
+import.meta
+
+But unless we tell it we are using Vite, 
+it assumes the standard type:
+interface ImportMeta {}
+
+which doesn't have:
+env
+
+So it reports:
+Property 'env' does not exist 
+on type 'ImportMeta'
+
+**Ques: How does vite-env.d.ts fix it?
+
+Ans:
+When we create:
+src/vite-env.d.ts
+
+with:
+/// <reference types="vite/client" />
+
+TypeScript loads Vite's type definitions.
+Those definitions include something like:
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
+Now, TypeScript understands:
+import.meta.env.DEV
+and the error disappears.
+
+
+Ques: Why types: ["vite/client"]?
+
+Ans:
+In tsconfig.json:
+{
+  "compilerOptions": {
+    "types": ["vite/client"]
+  }
+}
+
+We are explicitly telling TypeScript:
+"Load Vite's type definitions for this project."
+
+That gives us:
+import.meta.env.DEV
+import.meta.env.PROD
+import.meta.env.MODE
+Your custom VITE_* variables
+
+with proper type checking and IntelliSense.
+
+
+Ques:: Why only in Vite applications?
+
+Ans:
+Our repository contains two kinds of code:
+
+apps/
+    host-web
+    portal-web
+    admin-web
+
+packages/
+    theme
+    api-client
+    utils
+    hooks
+
+Only the applications are built and run by Vite.
+
+The shared packages 
+should ideally be 
+build-tool agnostic, 
+so they shouldn't rely on 
+Vite-specific globals 
+like import.meta.env.
+
+That's why we moved environment access
+out of packages/api-client and 
+into the applications.
+
+Ques:: Why are we using import.meta.env.DEV here?
+
+devTools: import.meta.env.DEV
+
+
+Ans:
+Redux DevTools should only be enabled during development.
+
+Vite automatically provides:
+import.meta.env.DEV // true in development
+import.meta.env.PROD // true in production
+
+So:
+devTools: import.meta.env.DEV
+
+means:
+Development  → Redux DevTools enabled
+Production   → Redux DevTools disabled
+
+This is the recommended pattern 
+for Vite-based applications.
+
+Ques:: What will be now
+standard approach 
+recommended for 
+Vite + TypeScript project?
+
+Ans:
+This is the standard approach 
+recommended for 
+Vite + TypeScript projects.
+
+apps/
+├── host-web/
+│   └── src/
+│       └── vite-env.d.ts
+│
+├── portal-web/
+│   └── src/
+│       └── vite-env.d.ts
+│
+└── admin-web/
+    └── src/
+        └── vite-env.d.ts
+
+
+Ques:: Will these changes affect deployment?
+
+Ans:
+No.
+These are TypeScript 
+compile-time type 
+definitions.
+
+They do not:
+increase bundle size
+affect production
+affect performance
+affect Docker
+affect AWS deployment
+affect CDN deployment
+affect Module Federation
+
+After build, 
+they don't exist 
+in the JavaScript output.
+
+
+Ques:: Is this how large corporate projects do it?
+
+Ans:
+Yes.
+
+For example:
+host-web
+portal-web
+admin-web
+
+Each application has its own
+vite.config.ts
+vite-env.d.ts
+
+because each application is built independently.
+Even though they're in one monorepo,
+each application has its own 
+build configuration.
+
+Ques:: Why not keep it in the root?
+
+Ans:
+Because only applications 
+know about Vite.
+
+Our architecture is:
+
+assistmitra-frontend/
+
+apps/
+    host-web      ← Vite
+    portal-web    ← Vite
+    admin-web     ← Vite
+
+packages/
+    theme
+    ui
+    api-client
+    utils
+    hooks
+
+Packages should not depend on Vite.
+
+If we added Vite-specific typings 
+globally to all packages, 
+we'd couple reusable libraries 
+to one build tool.
+
+Keeping Vite configuration at the 
+application level is cleaner 
+and more portable.
+
+
+Ques: Why does it start with /// ?
+
+/// <reference types="vite/client" />
+
+
+Ans:
+It is not a comment.
+Although it looks like.
+
+it is actually a TypeScript 
+Triple Slash Directive.
+
+TypeScript has a special syntax:
+/// <reference ... />
+
+This tells the TypeScript compiler:
+"Before compiling this project, 
+load these type definitions."
+
+It is processed by the compiler 
+before any imports.
+
+===========================================================
+
+Explanation of code:
+assistmitra/tsconfig.base.json
+
+| Option                             | Keep? | Reason                                      |
+| ---------------------------------- | :---: | ------------------------------------------- |
+| `target`                           |   ✅   | Modern JavaScript output                   |
+| `lib`                              |   ✅   | Browser + ES APIs                          |
+| `module`                           |   ✅   | Required by Vite                           |
+| `moduleResolution: "Bundler"`      |   ✅   | Recommended by Vite 8                      |
+| `jsx`                              |   ✅   | React 19 JSX transform                     |
+| `strict`                           |   ✅   | Enterprise TypeScript                      |
+| `skipLibCheck`                     |   ✅   | Faster builds                              |
+| `resolveJsonModule`                |   ✅   | Import JSON files                          |
+| `isolatedModules`                  |   ✅   | Required for Vite/esbuild compatibility    |
+| `allowSyntheticDefaultImports`     |   ✅   | Common interop                             |
+| `esModuleInterop`                  |   ✅   | Library compatibility                      |
+| `forceConsistentCasingInFileNames` |   ✅   | Cross-platform safety                      |
+| `noEmit`                           |   ✅   | Vite handles transpilation, not TypeScript |
+
+===========================================================
+Correct order should be:
+Providers
+↓
+Theme
+↓
+Store
+↓
+Application Layout
+↓
+Routes
+↓
+Authentication Pages
+↓
+Feature Pages
+
+We'll create the routing once we have:
+
+Home Page
+Login
+Register
+Forgot Password
+Dashboard
+
+===========================================================
+** IMP 01:
+
+Ques 01: What is SymLink?
+
+A symlink (Symbolic Link) is simply a shortcut 
+to another folder or file.
+
+Think of it like a Windows desktop shortcut.
+
+Suppose you have
+D:\Projects\AssistNow\packages\theme
+
+Now instead of copying the entire theme folder into
+apps\host-web\node_modules\@assistnow\theme
+
+pnpm creates a shortcut.
+
+apps/host-web/node_modules/@assistnow/ui
+             │
+             │
+             ▼
+      packages/ui
+
+When React imports:
+import Button from "@assistnow/theme";
+
+Node thinks
+host-web/node_modules/@assistnow/theme
+exists.
+
+But actually it is just a shortcut pointing to
+packages/ui
+
+Ques 02: Why is pnpm using symlinks?
+
+Imagine:
+host-web
+admin-web
+portal-web
+
+All use
+react
+axios
+mui
+
+Without symlink,
+We have:
+host-web/node_modules/react
+admin-web/node_modules/react
+portal-web/node_modules/react
+
+Three copies.
+
+
+With pnpm:
+---------------------------------
+One actual React
+root/node_modules/.pnpm/react
+----------------------------------
+
+Then:
+----------------------------------
+host-web/node_modules/react
+        │
+        ▼
+root/node_modules/.pnpm/react
+---------------------------------------
+admin-web/node_modules/react
+        │
+        ▼
+root/node_modules/.pnpm/react
+---------------------------------------
+portal-web/node_modules/react
+        │
+        ▼
+root/node_modules/.pnpm/react
+---------------------------------------
+Three shortcuts.
+One real package.
+Huge disk space savings.
+
+============================================================
+Ques 01: pnpm-workspace.yaml file code?
+
+packages:
+  - "apps/*"
+  - "packages/*"
+
+means
+Look inside:
+
+apps/*
+OR
+packages/*
+
+It scans both locations.
+
+===========================================================
+
+Ques 03: Why does apps/* work when package.json is deeper?
+
+Suppose your structure is
+apps/
+└── host-web/
+    ├── package.json
+    ├── src/
+    └── node_modules/
+
+Notice carefully.
+apps/*
+matches
+apps/host-web
+
+NOT
+apps/host-web/package.json
+
+The workspace pattern is matching directories, 
+not files.
+
+After pnpm finds the directory
+apps/host-web
+
+it automatically checks
+apps/host-web/package.json
+
+If package.json exists, then:
+✓ This is a workspace package.
+
+It does not need
+apps/*/package.json
+or
+apps/*/*
+
+because pnpm already knows 
+to look for package.json inside 
+the matched directory.
+
+Example
+apps/*
+
+matches
+apps/host-web
+apps/admin-web
+apps/portal-web
+
+Then pnpm internally checks 
+for package.json:
+apps/host-web/package.json
+apps/admin-web/package.json
+apps/portal-web/package.json
+
+===========================================================
+Ques 04: What will happen in case 
+          if host-web kept inside 
+          clients folder ?
+
+Ans:
+Suppose our structure is:
+apps/
+└── clients/
+    ├── host-web/
+    │   └── package.json
+    └── admin-web/
+        └── package.json
+
+Now
+apps/*
+
+only matches
+apps/clients
+
+It doesn't reach
+apps/clients/host-web
+
+So now we need to search as:
+packages:
+  - "apps/*/*"
+
+because
+apps/*/*
+
+matches
+apps/clients/host-web
+apps/clients/admin-web
+
+===========================================================
+
+Ques 05: What happens after pnpm finds workspace packages?
+
+Inside Yaml file:
+packages:
+  - "apps/*"
+  - "packages/*"
+
+
+Suppose
+packages/
+├── ui
+├── theme
+└── utils
+
+Each has
+package.json
+
+pnpm now says
+Workspace packages found:
+@assistnow/ui
+@assistnow/theme
+@assistnow/utils
+
+That's all it means.
+No installation yet.
+
+===========================================================
+
+** IMP 01:
+
+Ques 06: How "@assistmitra/theme": "workspace:*" worked?
+
+Case 01:
+Before adding
+"@assistmitra/theme": "workspace:*"
+
+our project looked like this:
+assistmitra-frontend/
+├── apps/
+│   └── host-web/
+├── packages/
+│   └── theme/
+
+host-web had no knowledge that packages/theme existed.
+
+So when TypeScript saw:
+import { appTheme } from "@assistmitra/theme";
+
+it will search for:
+node_modules/@assistmitra/theme
+
+It didn't exist.
+
+Hence:
+Cannot find module '@assistmitra/theme'
+
+Case 02:
+After adding
+
+In apps/host-web/package.json:
+{
+  "dependencies": {
+    "@assistmitra/theme": "workspace:*"
+  }
+}
+
+We are telling pnpm:
+"Don't download this package from npm. 
+Use the package with the same name 
+that already exists in this workspace."
+
+workspace:* is a special pnpm protocol.
+
+During pnpm install
+pnpm scans the workspace.
+
+It finds:
+packages/theme/package.json
+
+whose name is:
+{
+  "name": "@assistmitra/theme"
+}
+
+Then pnpm creates a symbolic link (symlink).
+
+===========================================================
+***IMP::
+
+Ques 07: When we run pnpm install from root, then how it work?
+
+Ans:
+
+Step 1: 
+pnpm discovers all workspace packages
+Using pnpm-workspace.yaml:
+
+packages:
+  - "apps/*"
+  - "packages/*"
+
+pnpm scans all matching directories 
+and finds every package.json.
+
+For example:
+apps/
+├── host-web/
+│   └── package.json
+├── admin-web/
+│   └── package.json
+└── portal-web/
+    └── package.json
+
+packages/
+├── ui/
+│   └── package.json
+├── theme/
+│   └── package.json
+└── utils/
+    └── package.json
+
+-----------------------------------------------------------
+
+Step 2: Read every package.json
+
+Suppose:
+apps/host-web/package.json
+
+{
+  "dependencies": {
+    "@assistnow/ui": "workspace:*",
+    "react": "^19"
+  }
+}
+
+packages/ui/package.json
+{
+  "dependencies": {
+    "@mui/material": "^7"
+  }
+}
+
+pnpm reads every workspace package's package.json.
+
+-----------------------------------------------------------
+
+Step 3: And after that Build one dependency graph
+
+host-web
+│
+├── react (^19)
+│
+└── @assistnow/ui (workspace:*)
+      │
+      └── @mui/material (^7)
+
+admin-web
+│
+└── ...
+
+portal-web
+│
+└── ...
+
+theme
+│
+└── ...
+
+utils
+│
+└── ...
+
+This graph tells pnpm:
+Which packages depend on which other packages.
+Which are local workspace packages (workspace:*).
+Which are external npm packages (React, MUI, Axios, etc.).
+
+-----------------------------------------------------------
+
+Step 4: Install external dependencies
+
+pnpm installs external packages only as needed.
+
+For example:
+react@19
+@mui/material@7
+axios@1.x
+
+They are stored centrally under:
+root/
+└── node_modules/
+    └── .pnpm/
+
+===========================================================
+
+Step 5: Link workspace packages
+
+For local packages, pnpm does not download them from npm.
+
+Instead, it creates symlinks.
+host-web
+│
+└── node_modules/
+    └── @assistnow/
+        └── ui
+              │
+              ▼
+        packages/ui
+
+Now when host-web imports:
+
+import { Button } from "@assistnow/ui";
+
+it directly uses the local packages/ui package.
+
+===========================================================
+
+***Remember:
+
+Final Summary::
+
+On execution of cmd
+      │
+      ▼
+pnpm install (from root)
+      │
+      ▼
+Read pnpm-workspace.yaml
+      │
+      ▼
+Find all workspace packages 
+("apps/*" Or "packages/*")
+(ex: /apps/host-web, /apps/portal-web)
+(ex: /packages/theme, /packages/utils)
+      │ 
+      |
+      ▼
+Read every package.json 
+      | 
+      | (for ex: scans: packages/theme/package.json)
+      |            |
+      |   (name = @assistmitra/theme)
+      |            and
+      |    main: '/src/index.ts' 
+      │
+      ▼
+Build one dependency graph
+      │
+      ├── Resolve and Download external packages 
+      │   (react, redux, @mui/material, axios, ...)
+      |
+      │
+      ├── Store external packages in
+      │      root/node_modules/.pnpm
+      │
+      ├── Create symlinks for workspace packages
+      |             |
+      |   host-web/node_modules/react 
+      |    ──► root/node_modules/.pnpm/react@19.x
+      |
+      |   host-web/node_modules/@assistnow/theme
+      |    ──►  packages/theme         
+      │           
+      ▼  
+Ready to run the applications
+
+This is why pnpm is much more 
+space-efficient than npm: 
+dependencies are stored once 
+and linked where needed, 
+while local workspace packages 
+are linked directly instead of 
+being published and 
+reinstalled.
+
+===========================================================
+Part 2:
+
+host-web
+│
+│ import "@assistmitra/theme"
+│
+▼
+host-web/package.json
+(dependency = workspace:*)
+│
+▼
+pnpm install
+│
+│ reads
+▼
+pnpm-workspace.yaml
+│
+│ scans
+▼
+packages/theme/package.json
+│
+│ name = @assistmitra/theme
+│
+▼
+Creates symlink
+
+host-web/node_modules/@assistmitra/theme
+        │
+        ▼
+packages/theme
+
+(Runtime starts here)
+│
+▼
+packages/theme/package.json
+│
+│ main / exports
+▼
+src/index.ts
+│
+▼
+createTheme.ts
+│
+├── palette.ts
+├── typography.ts
+├── button.ts
+└── card.ts
+│
+▼
+Theme Object
+
+===========================================================
+
+Ques 08: Does root node_modules contain everything?
+
+This is the important part.
+Many people think that
+root/node_modules
+contains:
+react
+mui
+axios
+everything
+
+Not exactly.
+
+Internally pnpm stores packages in
+node_modules/.pnpm/
+
+For example:
+node_modules
+└── .pnpm
+    ├── react@19
+    ├── axios@1.9
+    ├── mui@7
+    └── dayjs
+
+There is only one physical copy.
+
+Then inside each workspace package:
+apps/
+└── host-web/
+    └── node_modules/
+
+We mostly see symlinks (shortcuts), 
+not duplicate installs.
+
+Example
+host-web/node_modules/react
+is actually
+➡ points to
+
+root/node_modules/.pnpm/react@19
+
+Same for:
+ui/node_modules/@mui/material
+
+It points to
+root/node_modules/.pnpm/@mui/material
+
+No duplicate installation.
+
+===========================================================
+
+Ques 09: Why do we run pnpm install only from the root?
+
+A concise answer is:
+"Because pnpm reads the entire workspace, 
+builds a single dependency graph 
+for all applications and shared packages, 
+installs external dependencies once 
+into the shared pnpm store, and 
+creates symlinks 
+
+so each workspace gets access to the 
+correct dependencies without 
+duplicate installations.
+
+===========================================================
+Ques 10:
+Host React 19.2.0 
+Portal React 19.1.0 
+Admin React 18 
+so what will root install 
+in that case?
+
+Ans:
+pnpm does NOT choose one version and 
+update everyone to it.
+
+It installs all required versions.
+
+Example:
+
+Suppose
+Host
+React 19.2.0
+
+Portal
+React 19.1.0
+
+Admin
+React 18.2.0
+
+host/package.json
+{
+  "dependencies": {
+    "react": "19.2.0"
+  }
+}
+
+portal/package.json
+{
+  "dependencies": {
+    "react": "19.1.0"
+  }
+}
+
+admin/package.json
+{
+  "dependencies": {
+    "react": "18.2.0"
+  }
+}
+
+What happens on pnpm install?
+
+pnpm builds a dependency graph.
+It sees Need:
+React 19.2.0
+React 19.1.0
+React 18.2.0
+
+So it installs three versions.
+
+Internally
+root/
+└── node_modules/
+    └── .pnpm/
+        ├── react@19.2.0/
+        ├── react@19.1.0/
+        └── react@18.2.0/
+
+Notice:
+There is no updating.
+No overriding.
+No "last installed wins".
+All versions coexist.
+
+Then what does Host get?
+
+Host:
+apps/host/node_modules/react
+        │
+        ▼
+root/node_modules/.pnpm/react@19.2.0
+
+Portal:
+apps/portal/node_modules/react
+        │
+        ▼
+root/node_modules/.pnpm/react@19.1.0
+
+Admin:
+apps/admin/node_modules/react
+        │
+        ▼
+root/node_modules/.pnpm/react@18.2.0
+
+Each app gets the version it requested.
+
+Then when is one copy shared?
+
+Suppose
+Host
+React 19.2.0
+
+Portal
+React 19.2.0
+
+Admin
+React 19.2.0
+
+Now pnpm sees:
+Same package
+Same version
+
+Only one installation.
+
+root/node_modules/.pnpm/
+react@19.2.0
+
+Then:
+Host
+   │
+Portal ─────► react@19.2.0
+   │
+Admin
+
+All three symlink to the same installation.
+
+What if versions are compatible?
+
+Example
+
+Host
+^19.0.0
+
+Portal
+19.2.0
+
+Admin
+^19.1.0
+
+pnpm resolves the version ranges.
+
+If 19.2.0 satisfies all ranges, 
+then everyone can share 19.2.0.
+If not, multiple versions are installed.
+
+In Module Federation (Microfrontend)
+
+React is usually configured as a shared singleton.
+
+Example:
+shared: {
+  react: {
+    singleton: true,
+    requiredVersion: "^19.0.0"
+  },
+  "react-dom": {
+    singleton: true
+  }
+}
+
+Then although pnpm may have 
+multiple React versions installed on disk, 
+at runtime Module Federation tries to 
+ensure only one React instance is used. 
+If one remote uses React 18 and 
+another uses React 19, 
+
+we will often get version mismatch warnings 
+or errors because React is typically expected 
+to be a singleton across federated apps.
+
+===========================================================
+Remember:
+
+Final mental model:
+
+pnpm-workspace.yaml
+        │
+        ▼
+Find all folders matching
+
+apps/*
+packages/*
+
+        │
+        ▼
+Read every package.json
+
+        │
+        ▼
+Build one dependency graph
+
+        │
+        ▼
+Download external packages once
+into (react, redux, mui)
+
+root/node_modules/.pnpm
+
+        │
+        ▼
+Create symlinks 
+        │
+        ▼
+host-web/node_modules/react
+      ───────────────► root/.pnpm/react
+
+host-web/node_modules/@assistnow/ui
+      ───────────────► packages/ui
+
+This is why pnpm is much more 
+space-efficient than npm: 
+dependencies are stored once 
+and linked where needed, 
+while local workspace packages 
+are linked directly instead of 
+being published and 
+reinstalled.
+
+===========================================================
+
+Ques 11: Can npm or Yarn also share common packages to module?
+
+Yes.
+This is a common misconception.
+Microfrontends + Monorepo do not require pnpm.
+
+You can use
+npm
+Yarn
+pnpm
+
+All support workspaces today.
+
+npm Workspaces
+
+Example:
+{
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
+
+Exactly like pnpm.
+
+Yarn Workspaces:
+{
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
+
+Also works.
+
+pnpm
+packages:
+  - "apps/*"
+  - "packages/*"
+
+Same purpose.
+
+Then why does everyone recommend pnpm?
+
+Because of how dependencies are stored.
+
+Suppose
+React = 5 MB
+100 packages
+3 apps
+
+npm:
+host-web
+    node_modules
+        react
+
+admin-web
+    node_modules
+        react
+
+portal-web
+    node_modules
+        react
+
+React exists multiple times 
+(or is hoisted depending on npm version, 
+but duplication is still more common).
+
+pnpm:
+One copy
+
+root/node_modules/.pnpm/react
+
+Everyone links to it.
+
+Disk usage becomes much smaller.
+
+Installation is often faster.
+
+------------------------------------------------------
+
+Ques 12: Can Microfrontend exist without pnpm?
+
+Absolutely.
+
+For example,
+Lerna + npm
+Nx + npm
+Turborepo + npm
+Rush + npm
+
+Yarn Workspaces
+npm Workspaces
+pnpm Workspaces
+
+All can build a Microfrontend Monorepo.
+
+pnpm is not mandatory.
+
+===========================================================
+
+Ques 12: What is CssBaseline?
+
+Ans:
+Browsers have different default styles.
+
+For example:
+Chrome might give:
+body {
+  margin: 8px;
+}
+
+Another browser may use different defaults.
+
+CssBaseline resets and 
+normalizes these browser defaults 
+so our application starts from a 
+consistent base.
+
+It also applies sensible defaults like:
+box-sizing: border-box
+Default background color from the theme
+Default text color from the theme
+Font smoothing
+Margin reset on body
+
+Without it, we may see unexpected spacing 
+or inconsistent rendering across browsers.
+
+===========================================================
+
+Note: For common custom theme:
+
+imported MUI's button.
+
+Internally, MUI does something conceptually like this:
+const theme = useTheme();
+
+const overrides =
+  theme.components.MuiButton;
+
+It merges those overrides with its default styles.
+
+So the final button is:
+
+Default MUI Button
++
+our Overrides
+=
+Rendered Button
+
+
+===========================================================
+  End of PNPM and Common Theme
+===========================================================
+Ques: Difference b/w pnpm --filter portal-web dev and pnpm dev:
+
+Cmd: pnpm --filter portal-web dev
+vs
+Cmd: pnpm dev from portal-web
+
+Ans:
+Option 1
+pnpm --filter portal-web dev
+
+Run this from the repository root.
+
+Example:
+assistmitra-frontend/
+│
+├── apps/
+│   ├── host-web
+│   ├── portal-web
+│   └── admin-web
+│
+├── packages/
+│
+├── pnpm-workspace.yaml
+└── package.json
+
+We are standing here (root):
+assistmitra-frontend/ 
+
+Then run
+pnpm --filter portal-web dev
+
+What happens?
+
+pnpm
+Reads pnpm-workspace.yaml
+
+Finds the workspace package named portal-web
+Goes to
+apps/portal-web
+Executes
+pnpm run dev
+inside that package.
+
+So it is almost like:
+Repository Root
+        │
+        ▼
+Find portal-web
+        │
+        ▼
+Run dev script
+
+
+Option 2:
+----------
+
+Go inside
+apps/portal-web
+
+Then run
+pnpm dev
+
+Now pnpm doesn't need to search.
+
+It simply reads
+apps/portal-web/package.json
+
+and executes
+{
+  "scripts": {
+    "dev": "vite"
+  }
+}
+
+So what's the difference?
+
+Command 1: pnpm --filter portal-web dev
+-----------------------------------------
+
+Working directory:
+-------------------
+Repository Root
+-------------------
+
+
+Target:
+--------------
+portal-web
+--------------
+
+pnpm searches the workspace.
+
+
+Command 2: pnpm dev (from cd apps/portal-web)
+----------------------------------------------
+
+Working directory:
+---------------------
+apps/portal-web
+---------------------
+
+No workspace search required.
+Runs locally.
+
+-------------------------------------------------
+
+Ques: Why use --filter?
+
+Suppose we have
+
+host-web
+portal-web
+admin-web
+
+From the root we can do
+
+pnpm --filter host-web dev
+or
+pnpm --filter admin-web dev
+or
+pnpm --filter portal-web test
+or
+pnpm --filter ui build
+
+Without changing directories.
+Very convenient.
+
+Another advantage:
+--------------------
+We can target multiple packages.
+
+Example:
+pnpm --filter host-web --filter portal-web build
+
+Both are built.
+
+Note:
+In monorepos, teams usually prefer:
+pnpm --filter portal-web dev
+
+because
+1. We already at the repository root.
+2. CI/CD scripts run from the root.
+3. Turborepo/Nx/Rush workflows are designed 
+    around root-level commands.
+4. We don't need to keep changing directories.
+
+===========================================================
+
+Hindi Explanation:
+
+Ques 1: pnpm --filter portal-web dev kya karta hai?
+
+1. Aap root folder me hote ho.
+2. --filter portal-web dekhkar pnpm bolta hai:
+        "Mujhe portal-web naam wala 
+        workspace package dhundhna hai."
+
+3. pnpm apni workspace information se 
+      portal-web ko locate karta hai.
+
+4. Fir us package ka package.json 
+      open karta hai.
+
+5. scripts me dev command dekhta hai.
+
+6. Wahi command execute kar deta hai.
+
+
+Ques 2: Kya har baar pnpm-workspace.yaml read hoti hai?
+
+Answer:
+pnpm-workspace.yaml ka main kaam 
+workspace packages ko define karna hai. 
+Jab hum root se pnpm command chalate ho, 
+pnpm us workspace configuration ka use karke 
+portal-web package ko identify karta hai 
+aur uska dev script run kar deta hai. 
+
+Hume manually us file ke baare me 
+kuch nahi karna padta.
+
+===========================================================
+
+02. For: pnpm --filter portal-web dev
+
+
+Flow:
+
+pnpm --filter portal-web dev
+        │
+        ▼
+Find "portal-web" workspace package
+        │
+        ▼
+Open portal-web/package.json
+        │
+        ▼
+Find "dev" script
+        │
+        ▼
+Run the dev script
+
+-----------------------------------------------------------
+
+02. For: cd apps/portal-web
+          pnpm dev
+
+Flow: 
+
+Already inside portal-web
+        │
+        ▼
+Open package.json
+        │
+        ▼
+Run dev script
+
+============================================================
+
+✅ Phase 07 — Micro Frontend Foundation
+
+We will support three enterprise 
+communication mechanisms:
+
+Option 1 — Props:
+
+Host
+↓
+<Portal
+    customerId={100}
+    theme="light"
+/>
+
+Simple.
+
+Useful for configuration.
+
+-------------------------------------------------
+
+Option 2 — Shared Redux:
+
+Host
+↓
+Redux Store
+↓
+Portal
+↓
+Admin
+
+Best for:
+Logged user
+Notifications
+Theme
+Language
+Permissions
+
+Large companies primarily use this.
+
+-------------------------------------------------
+
+Option 3 — Events:
+
+Host
+↓
+dispatchEvent()
+↓
+Portal
+↓
+Admin
+
+Useful for:
+Logout
+Refresh
+Notifications
+Global events
+
+This avoids unnecessary Redux coupling.
+
+-------------------------------------------------
+
+We'll support all three:
+That means we won't need to redesign later.
+Shared Dependencies
+
+We will share only singleton libraries.
+React
+React DOM
+React Router
+Redux Toolkit
+React Redux
+MUI
+Emotion
+DayJS
+@assistmitra/theme
+@assistmitra/api-client
+@assistmitra/constants
+@assistmitra/utils
+
+Everything else remains local.
+
+This keeps bundles small.
+
+-------------------------------------------------
+
+Folder after Phase 07:
+
+---------------
+01. Host:
+---------------
+
+host-web
+src
+bootstrap/
+providers/
+routes/
+store/
+App.tsx
+main.tsx
+module-federation.ts
+
+---------------
+02. Portal:
+---------------
+
+portal-web
+src
+bootstrap/
+pages/
+features/
+App.tsx
+main.tsx
+module-federation.ts
+
+---------------
+03. Admin: same
+---------------
+
+
+-------------------------------------------------
+
+
+CDN Deployment:
+
+Host
+↓
+host.assistmitra.com
+
+CDN
+↓
+portal.assistmitra.com
+
+CDN
+↓
+admin.assistmitra.com
+
+CDN
+
+-------------------------------------------------
+
+Host downloads
+
+portal remoteEntry
+↓
+admin remoteEntry
+↓
+renders
+
+No redeployment of Host is required if Portal changes 
+(as long as exposed contracts remain compatible).
+
+===========================================================
+
+STEP 7.2.i - Details notes on module Federation.
+
+** All Ques related to webpack:
+
+Ques 1 : What is Webpack?
+
+Ans:
+Webpack is a module bundler.
+
+It takes our projects:
+React
+CSS
+Images
+Fonts
+SVG
+TypeScript
+
+and
+↓
+Bundles everything into:
+bundle.js
+vendor.js
+assets
+
+Historically, React projects (before Vite) 
+used Webpack almost everywhere.
+
+Example:
+React App
+  ↓
+Webpack
+  ↓
+dist/
+
+
+Ques 2: What is dist/ here ?
+
+Ans:
+dist/ stands for distribution.
+
+It is the output folder that contains 
+the production-ready files generated after 
+building your application.
+
+--------------
+Before Build
+--------------
+my-app/
+│
+├── src/
+│   ├── App.jsx
+│   ├── main.jsx
+│   ├── styles.css
+│   └── assets/
+│
+├── public/
+├── package.json
+└── webpack.config.js (or vite.config.ts)
+
+These are our source files.
+
+--------------
+After Build
+--------------
+
+Webpack (or Vite) bundles and 
+optimizes everything into:
+
+my-app/
+│
+├── dist/
+│   ├── index.html
+│   ├── assets/
+│   │   ├── bundle.js
+│   │   ├── vendor.js
+│   │   ├── styles.css
+│   │   ├── logo.svg
+│   │   └── ...
+│
+├── src/
+├── public/
+└── package.json
+
+The dist/ folder is what we deploy to a 
+web server (Nginx, S3, CDN, etc.).
+
+Ques 03 : What does Webpack do?
+Source Files
+(App.jsx, CSS, Images, SVG, TS)
+            │
+            ▼
+         Webpack
+            │
+            ▼
+      Optimized Build
+            │
+            ▼
+          dist/
+
+
+Ques 03 : What's inside dist/?
+
+Ans:
+
+Typically:
+index.html
+Bundled JavaScript (bundle.js or hashed JS files)
+Bundled CSS
+Optimized images/fonts
+Other static assets
+
+In Vite:
+Vite also creates a dist/ folder by default 
+when we run:
+pnpm build
+
+For example:
+dist/
+├── index.html
+└── assets/
+    ├── index-a1b2c3.js
+    ├── index-x9y8z7.css
+    └── logo-abc123.svg
+
+So Webpack and Vite both generate a dist/ folder. 
+The difference is mainly how they build and 
+bundle the application, not the purpose of the 
+dist/ directory.
+
+** All Ques related to Vite:
+-----------------------------
+
+2. What is Vite?
+
+Ans:
+Vite is a build tool + development server.
+
+Internally:
+Development → Native ES Modules + esbuild
+Production → Rollup 
+(currently Vite 8 uses Rolldown/Rollup ecosystem 
+depending on configuration)
+
+So Vite is not Webpack.
+
+Ques 03 : Why is Vite much faster?
+
+Ans:
+
+Webpack (Development) Process includes:
+
+Start Dev Server
+↓
+Bundle entire project
+
+↓
+Start application
+
+If our project has:
+2000 files
+
+Webpack tries to bundle everything first.
+This is slower.
+
+where as,
+
+Vite:
+
+Start Server
+↓
+No bundle
+↓
+Browser requests files as needed
+
+Only requested files are transformed.
+That's why:
+npm run dev
+
+starts in about
+500 ms
+
+instead of
+20 seconds
+
+-----------------------------------------------------------
+
+Ques 01 - Production Build Webpack Vs using Vite:
+
+Ans:
+In Webpack:
+
+Webpack
+↓
+Bundle
+↓
+Minify
+↓
+Output
+
+By using Vite:
+
+Rollup
+↓
+Tree shaking
+↓
+Chunk splitting
+↓
+Output
+
+Production performance is excellent in both.
+
+-------------------------------------------------
+
+Ques 02 - Which one is more optimized?
+
+Development:
+Vite wins.
+
+Production:
+Both are excellent.
+Difference is usually very small.
+
+Developer Experience:
+Vite wins.
+
+Configuration:
+Vite wins.
+
+Build Speed:
+Vite wins.
+
+Ecosystem:
+Webpack is older.
+
+Vite is the modern standard.
+
+-----------------------------------------------------------
+
+Ques 03 - Which do large companies use today (2026)?
+
+Many newer projects use:
+React + Vite
+Vue + Vite
+Svelte + Vite
+
+Many older enterprise projects still use:
+Webpack
+CRA (being migrated)
+Next.js (uses its own bundling pipeline)
+
+For a new startup in 2026, Vite is the right choice.
+
+-------------------------------------------------
+
+Ques 04 : Why do we configure vite.config.ts?
+
+Ans:
+Because Vite needs to know:
+Plugins
+Aliases
+Build options
+Server configuration
+Module Federation
+
+Example:
+export default defineConfig({
+  plugins: [
+    react(),
+    federation(...)
+  ]
+})
+
+This is Vite's configuration file.
+
+-----------------------------------------------------------
+
+Ques 05 : When do we use webpack.config.js?
+
+Ans:
+Only if the project is built with Webpack.
+
+Example:
+
+Old Enterprise Project
+↓
+webpack.config.js
+
+
+New Vite project
+↓
+vite.config.ts
+
+-----------------------------------------------------------
+ 
+Ques 06 : Can we use Webpack inside Vite?
+
+Ans:
+Generally, no.
+
+Vite and Webpack are 
+two different bundlers.
+
+Choose any one.
+We can't mix them.
+
+Example:
+Vite
+↓
+Uses
+↓
+vite.config.ts
+
+Webpack
+↓
+Uses
+↓
+webpack.config.js
+
+Trying to use both together is not a 
+recommended architecture.
+
+-----------------------------------------------------------
+
+Ques 07 : More Details on Module Federation
+
+Ans:
+
+Originally:
+Module Federation was created by Webpack.
+
+Configuration looked like:
+new ModuleFederationPlugin({
+...
+})
+
+Today:
+Vite supports Module Federation 
+through plugins.
+
+Example:
+federation({
+...
+})
+
+So we still get Module Federation 
+but without Webpack.
+
+-----------------------------------------------------------
+
+Ques 08: Explain Our Architecture:
+
+Ans:
+We are building:
+Host
+Portal
+Admin
+
+using
+
+Vite
+
+Therefore
+vite.config.ts
+
+is the correct place.
+
+No webpack.config.js will exist in our project.
+
+-----------------------------------------------------------
+
+Ques 09: Reason for installing plugin at the workspace root?
+
+Ans: 
+One version of the plugin for all applications.
+Avoid version mismatches.
+Easier maintenance and upgrades.
+
+===========================================================
+
+STEP (7.2.1) Includes:
+
+After we install the plugin, 
+we will configure the Host application by:
+1. Naming the host.
+
+2. Registering the Portal and Admin remotes.
+
+3. Defining shared singleton dependencies 
+(React, React DOM, MUI, Redux, shared workspace packages).
+
+4. Keeping the configuration environment-ready 
+for local development and future CDN deployment.
+
+We will then mirror the same pattern for 
+portal-web and admin-web with their 
+respective exposes configuration.
+
+
+
+
+===========================================================
+
+** Important Part 1:
+
+STEP (7.3) Includes::
+
+Vite.config.ts::
+
+Ques 1: Is federation() a predefined method?
+
+Ans: Yes.
+
+We installed
+pnpm add @module-federation/vite
+
+Then
+import { federation } from "@module-federation/vite";
+
+federation() is exported by this plugin.
+
+Just like
+import react from "@vitejs/plugin-react";
+and
+react()
+
+Similarly
+federation({...})
+
+is a predefined function.
+
+It accepts options like
+federation({
+    name,
+    filename,
+    exposes,
+    remotes,
+    shared
+})
+
+These are predefined configuration options.
+
+-----------------------------------------------------------
+
+Ques 2: Why do we give a name?
+
+Explanation: 
+
+Host
+name: "assistmitra-host"
+
+Portal
+name: "assistmitra-portal"
+
+Admin
+name: "assistmitra-admin"
+
+Every MFE needs a unique identity.
+
+Think of it as:
+Host → Rahul
+Portal → Mohan
+Admin → Ankit
+
+Without names, 
+Module Federation can't identify 
+applications.
+
+-----------------------------------------------------------
+
+Ques 3: Why filename: remoteEntry.js?
+
+ANs:
+Only remotes expose modules.
+
+They generate
+dist/
+and
+remoteEntry.js
+assets/
+...
+
+remoteEntry.js is the entry point.
+Host downloads this file first.
+
+Think of it as
+
+remoteEntry.js
+↓
+Map of everything Portal exposes.
+
+Host first downloads
+
+remoteEntry.js
+↓
+Understands
+
+Portal exposes:
+App
+Dashboard
+Profile
+etc.
+
+Then downloads only required code.
+
+-----------------------------------------------------------
+
+Ques 4: Why exposes?
+
+Ans:
+Portal says
+
+exposes:{
+    "./Portal":"./src/App.tsx"
+}
+
+Meaning
+Outside world
+
+can import
+"./Portal"
+
+which points to
+src/App.tsx
+
+Without expose,
+Host cannot access Portal.
+
+-----------------------------------------------------------
+
+Ques 5: Why remotes in Host?
+
+Ans:
+Host says
+
+remotes:{
+    portal:"http://localhost:5001/assets/remoteEntry.js"
+}
+
+Meaning
+When someone imports
+portal/Portal
+
+Go here
+↓
+http://localhost:5001/assets/remoteEntry.js
+Host now knows where Portal lives.
+
+-----------------------------------------------------------
+
+Ques 6: What is shared?
+
+Without sharing
+Host
+React
+
+Portal
+React
+
+Admin
+React
+
+Three Reacts.
+
+Sharing tells Module Federation
+
+Try to use one copy.
+
+-----------------------------------------------------------
+
+Ques 7 : Why singleton:true?
+
+ANs::
+This is one of the biggest interview questions.
+
+Suppose
+Host
+React
+
+Portal
+React
+
+Admin
+React
+
+If
+singleton:false
+
+Each application loads its own React.
+
+Host
+React
+
+Portal
+React
+
+Admin
+React
+
+Now imagine
+Portal sends:
+<Button/>
+
+Host renders it.
+
+Problem:
+Host React ≠ Portal React
+
+React now thinks
+This component belongs to another React.
+
+You'll get errors like
+Invalid Hook Call
+
+Multiple React instances detected,
+because Hooks depend on one React instance.
+
+So,
+singleton:true
+means
+Only ONE React
+for entire browser.
+
+-----------------------------------------------------------
+
+Ques 8: Why requiredVersion only for React?
+
+Noticed:
+react:{
+    singleton:true,
+    requiredVersion:"^19.0.0"
+}
+
+but
+mui:{
+    singleton:true
+}
+
+No version.
+
+Reason:
+React is extremely sensitive.
+
+Imagine:
+Host
+React 19
+
+Portal
+React 18
+
+React 18 and React 19 have different internals.
+
+Module Federation checks:
+Does everyone satisfy
+
+^19 ?
+Yes
+↓
+Use one React.
+
+No
+↓
+Show warning/error.
+
+So
+requiredVersion
+protects React.
+
+Could we also put requiredVersion for MUI?
+
+YES.
+
+Example:
+"@mui/material":{
+    singleton:true,
+    requiredVersion:"^7"
+}
+
+Many companies do.
+
+Our config omitted it because 
+MUI is generally less critical 
+than React.
+
+-----------------------------------------------------------
+
+Ques 9: Why @ in package names?
+
+Example
+@emotion/react
+
+Why?
+
+Because:
+@
+means
+package scope.
+
+Like
+@emotion/react:
+scope = emotion
+package = react
+
+Similarly,
+@mui/material:
+scope = mui
+package = material
+
+Our own packages
+@assistmitra/theme:
+scope = assistmitra
+package = theme
+
+Without scope:
+react
+axios
+dayjs
+
+These belong directly to npm.
+
+-----------------------------------------------------------
+
+Ques 10 : Why share
+
+@assistmitra/theme
+@assistmitra/ui
+
+inside Host AND Portal?
+even
+They already come from packages folder.
+Why again shared?
+
+
+Ans:
+These are two different concepts.
+
+pnpm
+During installation
+
+packages/theme
+↓
+linked
+↓
+
+host
+
+During development phase:
+This happens on our machine.
+
+
+Module Federation
+Runs inside browser.
+
+Browser doesn't know
+packages/theme
+
+Browser only knows JavaScript bundles.
+
+Suppose
+Host bundle contains
+theme
+
+Portal bundle also contains
+theme
+
+Now browser downloaded
+theme
+
+Thus,
+theme
+Two copies.
+
+Even though pnpm linked them during development.
+Module Federation says:
+
+Share this package.
+Only one copy
+inside browser.
+
+So,
+pnpm
+↓
+Development dependency management
+
+Module Federation
+↓
+Runtime dependency sharing
+
+These solve different problems.
+
+-----------------------------------------------------------
+
+Ques 11 : Why declare shared in both Host and Portal?
+
+Ans:
+Because each application builds independently.
+
+The Host build doesn't inspect the Portal's config, 
+and the Portal build doesn't inspect the Host's config.
+
+When Portal is built, it needs to know:
+"I'm willing to share @assistmitra/theme 
+instead of bundling my own copy 
+if another application provides a 
+compatible one."
+
+When Host is built, it also needs to know:
+"I'm willing to provide or consume the 
+shared @assistmitra/theme."
+
+So every federated app 
+(Host and every Remote) 
+declares its own shared 
+configuration. 
+At runtime, Module Federation 
+negotiates and decides whether a 
+single shared instance can be used.
+
+-----------------------------------------------------------
+
+Ques 12 : If suppose same version of React is Shared from 
+          host and portal and admin, then Which one is selected?
+
+Ans:
+There is no fixed rule like "Host always wins".
+Module Federation negotiates at runtime.
+
+Generally:
+i. If a compatible shared module is already loaded, it is reused.
+
+ii. If not, the first compatible provider loaded 
+    becomes the shared instance.
+    
+Later applications reuse that instance if their 
+version requirements are satisfied.
+
+So, if the Host starts first (which is the common case), 
+the Host's React is usually the one that gets shared.
+not because it's the Host, but because it was loaded first.
+
+Think of it like:
+Host loads
+↓
+React loaded
+↓
+Portal comes
+↓
+"I also need React"
+↓
+React already exists
+↓
+Reuse it
+
+-----------------------------------------------------------
+
+Ques 13 : server.port vs preview.port
+
+Example:
+server: {
+  port: 5000
+},
+
+preview: {
+  port: 5000
+}
+
+These are different commands.
+
+01 : server
+
+Used by:
+pnpm dev
+
+Starts the development server.
+----------------------------------
+Source Code
+↓
+Vite Dev Server
+↓
+http://localhost:5000
+----------------------------------
+
+Features:
+Hot Module Replacement (HMR)
+Fast refresh
+No production optimization
+
+
+02 : preview
+
+Used by:
+pnpm build
+pnpm preview
+
+Flow:
+---------------------------------- 
+
+Source
+↓
+Build
+↓
+dist/
+↓
+Preview Server
+↓
+http://localhost:5000
+
+----------------------------------
+
+This serves the production build from the dist folder.
+
+No HMR (Hot Module Replacement ).
+
+It's used to verify that the production build 
+behaves correctly before deployment.
+
+-----------------------------------------------------------
+
+Ques 14 : Who imports vite.config.ts?
+
+Ans:
+We never import it manually.
+
+When we run:
+pnpm dev
+
+Vite internally does something like:
+Read vite.config.ts file
+  ↓
+Create dev server
+  ↓
+Load plugins
+  ↓
+Start app
+
+Similarly:
+pnpm build
+reads the same configuration.
+
+So Vite itself loads vite.config.ts.
+
+-----------------------------------------------------------
+
+Easy way to remember:
+
+1. pnpm → Shares packages on disk (development/build time).
+
+2. Module Federation → Shares packages in the browser (runtime).
+
+3. singleton: true → Only one runtime instance of the package.
+
+4. requiredVersion → Ensures the shared package version is compatible 
+                      (especially important for React).
+
+5. @scope/package → Scoped npm package name 
+                    (e.g. @mui/material, @emotion/react, 
+                          @assistmitra/theme).
+
+================================================================
+
+** Important Part 2:
+
+STEP (7.3) includes:
+
+Revision::
+
+Ques:: In vite.config.ts setup:
+        Why do we declare shared in 
+        every app (host, portal and admin)?
+
+
+Ans:
+During build, every application is independent.
+
+Host doesn't know Portal.
+Portal doesn't know Host.
+
+So each build includes metadata saying:
+I can share React.
+I can share MUI.
+I can share Theme.
+
+Please don't duplicate if someone already provides them.
+
+Then, at runtime, 
+Module Federation compares 
+everyone's declarations.
+
+If compatible:
+One copy.
+
+Otherwise:
+Separate copies (or a version mismatch warning/error).
+
+So yes, 
+singleton: true tells Module Federation that 
+this package should have only 
+one runtime instance if possible.
+
+================================================================
+
+02: Isuue/Error: inside vite.config.ts:
+
+Ques 01 : Where is remoteEntry.js in Production?
+
+Ans:
+Suppose Portal build generates:
+
+dist/
+├── index.html
+├── remoteEntry.js
+└── assets/
+    ├── index-abc123.js
+    ├── vendor-xyz456.js
+    └── ...
+
+Does remoteEntry.js move into 
+assets/ in production?
+
+No, not by default.
+
+With @module-federation/vite, 
+if you configure:
+federation({
+  filename: "remoteEntry.js"
+})
+
+the generated file is typically:
+dist/remoteEntry.js
+
+So after deployment:
+https://portal.company.com/remoteEntry.js
+
+not:
+https://portal.company.com/assets/remoteEntry.js
+
+The files under assets/ are usually the 
+hashed JavaScript and CSS bundles 
+generated by Vite. 
+remoteEntry.js is the Module Federation 
+manifest/entry file and is normally emitted 
+at the root of dist unless we explicitly 
+configure otherwise.
+
+So our Host should point to:
+entry: "https://portal.company.com/remoteEntry.js"
+
+================================================================
+
+04 : Recommendation for enterprise env and host vite.config setup::
+
+Ques 01: Why below code is not working:
+
+remotes: {
+  "assist-portal": import.meta.env.VITE_PORTAL_REMOTE,
+  "assist-admin": import.meta.env.VITE_ADMIN_REMOTE,
+}
+
+As import.meta.env not found.
+
+Instead using:
+import { defineConfig, loadEnv } from "vite";
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+
+  console.log(env.VITE_PORTAL_REMOTE);
+
+  return {
+    // config
+  };
+});
+
+Explanation:
+This is the official Vite approach.
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, process.cwd(), "");
+
+    return{}
+})
+
+-----------------------------------------------------------
+
+Ques 02: Why loadEnv()?
+
+Ans:
+Vite loads different files depending on the mode.
+
+For example:
+
+1.CMD : 
+pnpm dev
+
+loads:
+.env
+.env.development
+
+
+2.CMD:
+pnpm build --mode staging 
+
+loads:
+.env
+.env.staging
+
+
+3.CMD:
+pnpm build --mode production
+
+loads:
+.env
+.env.production
+
+So
+const env = loadEnv(mode, process.cwd(), "");
+
+automatically gives us the correct values 
+for the current environment.
+
+-----------------------------------------------------------
+
+Ques 03: Why below is not working in vite.config.ts,
+          Explain Properly.
+
+remotes: {
+  "assist-portal": import.meta.env.VITE_PORTAL_REMOTE,
+  "assist-admin": import.meta.env.VITE_ADMIN_REMOTE,
+}
+
+But working:
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, process.cwd(), "");
+
+    return{}
+})
+
+Property 'env' does not exist on type 'ImportMeta'
+
+This is because we trying to use 
+import.meta.env inside vite.config.ts.
+
+***Remember:
+--------------------------------------------------------
+import.meta.env → available inside browser/client code
+--------------------------------------------------------
+vite.config.ts → runs in Node.js, before Vite starts
+--------------------------------------------------------
+
+So this is not the correct API.
+
+Corporate approach::
+Use Vite's loadEnv().
+
+Below is correct approach for vite.config.ts:
+import { defineConfig, loadEnv } from "vite";
+import react from "@vitejs/plugin-react";
+import { federation } from "@module-federation/vite";
+
+export default defineConfig(({ mode }) => {
+
+  const env = loadEnv(mode, process.cwd(), "");
+
+  return {
+
+    plugins: [
+
+      react(),
+
+      federation({
+
+        name: "assist-host",
+
+        remotes: {
+
+          "assist-portal": env.VITE_PORTAL_REMOTE,
+
+          "assist-admin": env.VITE_ADMIN_REMOTE,
+
+        },
+
+      }),
+    ],
+  };
+});
+
+This is exactly how large enterprise Vite projects 
+read environment variables.
+
+-----------------------------------------------------------
+
+**Revision:
+
+Ques 3 : Why loadEnv()?
+
+Ans:
+Vite provides:
+
+import { loadEnv } from "vite";
+
+because configuration is executed in Node.
+
+Flow:
+
+pnpm build
+↓
+Node
+↓
+loadEnv()
+↓
+Read .env
+↓
+Return object
+↓
+Use values while 
+configuring Vite
+
+Example:
+export default defineConfig(({ mode }) => {
+
+    const env = loadEnv(mode, process.cwd(), "");
+
+});
+
+loadEnv() reads:
+.env
+.env.development
+.env.production
+.env.local
+
+depending on the mode.
+It returns:
+
+{
+   VITE_API_URL: "...",
+
+   VITE_PORTAL_REMOTE: "...",
+
+   VITE_ADMIN_REMOTE: "..."
+}
+
+Then
+remotes:{
+   "assist-portal": env.VITE_PORTAL_REMOTE
+}
+
+works.
+
+Is this the corporate approach?
+Yes.
+
+This is exactly what Vite recommends.
+Large companies almost always use:
+loadEnv()
+inside vite.config.ts.
+
+They do not use import.meta.env there.
+
+-----------------------------------------------------------
+
+Ques 4 : Why defineConfig(({ mode }) => {})?
+
+Ans:
+Instead of
+
+export default defineConfig({
+
+})
+
+we wrote
+
+export default defineConfig(({mode})=>{
+
+})
+
+Why?
+
+Because
+Vite tells us
+
+Current mode
+↓
+development
+production
+test
+
+Then:
+loadEnv(mode,...)
+
+knows which .env file to load.
+
+Example:
+pnpm dev
+↓
+mode = development
+↓
+load .env.development
+
+
+pnpm build
+↓
+mode = production
+↓
+load .env.production
+
+-----------------------------------------------------------
+
+05: Issue/Error Cannot use import statement outside a module:
+
+Ques 01 : String syntax vs Object syntax for remotes
+
+Old style:
+remotes:{
+ "assist-portal":
+ "http://localhost:5001/remoteEntry.js"
+}
+
+This is the simple shorthand.
+
+Object style:
+
+remotes:{
+ "assist-portal":{
+     type:"module",
+     name:"assist-portal",
+     entry:env.VITE_PORTAL_REMOTE
+ }
+}
+
+This provides more metadata.
+
+Ques 02 : Why type: "module"?
+
+Ans:
+Modern Vite builds generate ES modules.
+
+Example:
+import { x } from "./chunk.js";
+
+If the runtime injects:
+<script src="remoteEntry.js"></script>
+
+the browser treats it as a classic script.
+
+Classic scripts cannot contain import statements.
+
+Hence:
+Cannot use import statement outside a module
+
+When we specify:
+type:"module"
+
+the runtime loads:
+<script type="module" src="remoteEntry.js"></script>
+
+Now the browser understands ES module syntax.
+
+Ques 03 : Is object syntax recommended?
+
+Ans:
+Yes, especially with Vite Module Federation.
+
+The object form is more explicit and easier to extend.
+
+Example:
+
+remotes:{
+  "assist-portal":{
+      type:"module",
+      name:"assist-portal",
+      entry:env.VITE_PORTAL_REMOTE
+  }
+}
+
+is generally preferable to the string shorthand
+because it clearly describes 
+how the remote should be loaded.
+
+Ques 04: Is it required?
+
+Ans:
+Not always.
+
+If our plugin version supports the string shorthand correctly, 
+it can work.
+
+However, the object form is:
+More explicit
+Easier to read
+Easier to extend later
+Less error-prone when different remote types are supported
+
+So many enterprise teams prefer it.
+
+===========================================================
+
+Hindi Explanation::
+
+Phase 1 — Development::
+
+Development phase mein developer code likhta hai aur:
+pnpm dev
+chalata hai.
+
+Vite ek development server start karta hai.
+
+Browser ko bundle nahi bheja jata.
+
+Browser directly src folder ke files maangta hai.
+
+Jaise:
+main.tsx
+↓
+App.tsx
+↓
+Navbar.tsx
+↓
+Button.tsx
+
+Har file alag-alag load hoti hai.
+
+Features:
+HMR (Hot Module Replacement)
+Fast Refresh
+Source Maps
+Easy debugging
+
+-----------------------------------------------------------
+
+Phase 2 — Build::
+
+Build phase tab start hota hai jab:
+pnpm build
+
+chalate hain.
+
+Vite:
+src padhta hai
+node_modules padhta hai
+Imports resolve karta hai
+Bundle banata hai
+dist/ generate karta hai
+
+Is phase mein browser nahi hota.
+
+-----------------------------------------------------------
+
+Phase 3 — Runtime:: Runtime begins after deployment.
+
+Runtime tab start hota hai jab application 
+deploy ho chuki hoti hai.
+
+User browser mein URL hit karta hai.
+
+Example:
+https://portal.company.com
+
+Browser:
+↓
+Server
+↓
+dist/index.html
+↓
+bundle.js
+↓
+React execute
+↓
+UI render
+
+Yeh Runtime hai.
+
+-----------------------------------------------------------
+
+Complete Timeline:
+
+Development
+        │
+        ▼
+pnpm dev
+        │
+        ▼
+Localhost Development
+
+--------------------------
+
+Build
+        │
+        ▼
+pnpm build
+        │
+        ▼
+dist/
+
+--------------------------
+
+Runtime
+        │
+        ▼
+Deploy dist/
+        │
+        ▼
+User opens URL
+        │
+        ▼
+Browser executes bundle
+
+-----------------------------------------------------------
+
+Now our main question
+
+Ques : Why doesn't this work?
+
+Ans:
+remotes: {
+  "assist-portal": import.meta.env.VITE_PORTAL_REMOTE
+}
+
+First understand
+Where is
+vite.config.ts
+executed?
+
+It is executed before Vite starts building 
+or serving the app.
+
+Flow:
+
+pnpm dev
+↓
+Node.js
+↓
+Read vite.config.ts
+↓
+Start Vite
+
+or
+
+pnpm build
+↓
+Node.js
+↓
+Read vite.config.ts
+↓
+Build application
+
+Notice:
+React has not started yet.
+Browser has not started.
+
+Who executes vite.config.ts?
+Not React.
+Not Browser.
+
+It is Node.js.
+
+Node.js
+↓
+vite.config.ts
+----------------------------------------------
+
+vite.config.ts browser ke andar nahi chalta.
+
+Ye sabse pehle Node.js execute karta hai.
+
+Us time:
+> React start nahi hua
+> Browser start nahi hua
+> Vite ne abhi client code 
+  transform nahi kiya
+
+Isliye:
+import.meta.env
+exist hi nahi karta.
+
+Isiliye error aata hai.
+
+Vite bolta hai:
+Configuration file mein 
+environment variables chahiye?
+
+Use:
+loadEnv()
+
+Ye directly .env file padhta hai 
+aur ek object return karta hai.
+
+Example:
+const env = loadEnv(mode, process.cwd(), "");
+
+Aab:
+env.VITE_PORTAL_REMOTE
+normal JavaScript property ban gayi.
+
+Isliye ye kaam karta hai.
+
+Means:
+Vite itself gives us another API.
+
+import { loadEnv } from "vite";
+
+Flow:
+Node.js
+↓
+loadEnv()
+↓
+Read .env files
+↓
+Return JavaScript Object
+↓
+Use inside vite.config.ts
+
+Example::
+const env = loadEnv(mode, process.cwd(), "");
+
+Now,
+env.VITE_PORTAL_REMOTE
+works because :
+env is just a normal JavaScript object.
+
+-----------------------------------------------------------
+
+What is import.meta.env?
+
+It is a feature injected by Vite 
+into browser/client code.
+
+Example:
+src/App.tsx
+const api = import.meta.env.VITE_API_URL;
+
+During build, Vite replaces it.
+
+Example:
+import.meta.env.VITE_API_URL
+↓
+becomes
+"https://api.company.com"
+
+Browser never sees import.meta.env.
+
+-----------------------------------------------------------
+
+Why doesn't it exist in vite.config.ts?
+
+Because:
+
+vite.config.ts
+↓
+Runs BEFORE Vite starts
+↓
+There is no Vite transformation yet
+↓
+No import.meta.env
+
+Therefore TypeScript correctly says:
+
+Property 'env' does not exist on type 'ImportMeta'
+
+-----------------------------------------------------------
+
+Why defineConfig(({ mode }) => {})?
+
+Vite khud batata hai
+abhi konsa mode chal raha hai.
+
+Example
+pnpm dev
+↓
+development
+
+ya
+
+pnpm build
+↓
+production
+
+Uske baad
+
+loadEnv(mode,...)
+
+automatically sahi file padhta hai.
+
+Development:
+.env.development
+
+Production:
+.env.production
+
+===========================================================
+
+Since our plugin version requires the object syntax, 
+let's understand it.
+
+remotes: {
+  "assist-portal": {
+    type: "module",
+    name: "assist-portal",
+    entry: env.VITE_PORTAL_REMOTE,
+  },
+}
+
+1. entry::
+
+English: URL of the remote's remoteEntry.js.
+
+Hindi: Remote application ka address jahan se 
+        remoteEntry.js download hoga.
+
+2. name:
+
+English: Unique name of the remote application.
+
+Hindi: Remote application ki unique identity. 
+        Runtime isi naam se remote ko identify karta hai.
+
+3. type: "module"
+
+English: Vite builds ES Modules.
+
+remoteEntry.js contains statements like:
+import "./chunk-ABC.js";
+
+Vite jo remoteEntry.js banata hai, 
+uske andar ES Module syntax hoti hai.
+
+Jaise:
+import "./chunk.js";
+
+Ye syntax sirf tab chalegi jab browser bole:
+<script type="module">
+
+Agar browser normal script ki tarah load kare:
+<script>
+
+to browser import ko samajh hi nahi paayega aur error dega:
+
+Cannot use import statement outside a module
+
+Isliye:
+type: "module"
+ka matlab hai:
+
+"Is remote ko ES Module ki tarah load karo."
+
+
+===========================================================
+
+Error : For StandAlone Applications:
+
+Ques 01 : Why it works inside Host 
+          but not on localhost:5001
+
+Ans:
+Our AppProviders contains:
+
+<Provider store={store}>
+  <ThemeProvider theme={appTheme}>
+    <CssBaseline />
+    {children}
+  </ThemeProvider>
+</Provider>
+
+There is no inside Remote App (Portal or Admin):
+<BrowserRouter>
+
+Now look at router:
+<Routes>
+   ...
+</Routes>
+
+<Routes> internally calls useRoutes().
+
+useRoutes() always requires a Router context.
+
+That Router context is provided by:
+<BrowserRouter>
+<HashRouter>
+<MemoryRouter>
+etc.
+
+Since none exists, React Router throws:
+useRoutes() may be used only in the context of a 
+<Router> component.
+
+-----------------------------------------------------------
+
+Ques 02 : Why Host works?
+
+Our Host most likely has:
+<BrowserRouter>
+    <App />
+</BrowserRouter>
+
+When Host loads Portal:
+
+Host
+│
+├── BrowserRouter
+│
+└── Portal
+      │
+      └── Routes
+
+Portal inherits the Router from Host.
+Everything works.
+
+-----------------------------------------------------------
+
+Ques 03 : Why standalone Portal fails?
+
+Current flow:
+Portal
+
+main.tsx
+    │
+    ▼
+AppProviders
+    │
+    ▼
+ThemeProvider
+    │
+    ▼
+App
+    │
+    ▼
+AppRouter
+    │
+    ▼
+Routes
+
+Notice,
+No Router anywhere.
+
+So React Router says:
+I cannot render <Routes> because nobody gave me a Router.
+
+-----------------------------------------------------------
+
+Ques 04 : Should we simply add BrowserRouter?
+
+Many beginners would do this:
+<BrowserRouter>
+    <App />
+</BrowserRouter>
+
+and yes...
+
+Standalone Portal will work.
+
+BUT...
+
+This is not the approach recommended for 
+Micro Frontend architecture.
+
+-----------------------------------------------------------
+
+Ques 05 : Why not?
+
+Suppose Host already has
+<BrowserRouter>
+    <Portal/>
+</BrowserRouter>
+
+Now Portal also has
+
+<BrowserRouter>
+    <Routes/>
+</BrowserRouter>
+
+Now browser hierarchy becomes:
+
+BrowserRouter
+↓
+Portal
+↓
+BrowserRouter
+↓
+Routes
+
+Now there are two BrowserRouters.
+
+That usually causes routing problems.
+
+Corporate MFE approach
+
+Large companies usually follow this rule:
+
+Host
+↓
+Owns BrowserRouter
+↓
+Portal
+↓
+Uses Routes only
+
+Meaning:
+Portal should NOT own BrowserRouter when loaded inside Host.
+
+-----------------------------------------------------------
+
+Ques 06 : But then how does standalone work?
+
+This is where enterprise projects introduce a 
+small bootstrap layer.
+
+The idea is:
+
+Running inside Host?
+↓
+YES
+↓
+Don't create BrowserRouter
+
+-------------------------
+
+Running standalone?
+↓
+YES
+↓
+Create BrowserRouter
+
+This keeps:
+Standalone Development
+Module Federation 
+
+working together.
+
+===========================================================
+
+Fix: To Run standalone Applications:
+
+As per portal-web/src/App.tsx
+
+our Portal is currently:
+
+main.tsx
+    │
+    ▼
+AppProviders
+    │
+    ▼
+App.tsx
+    │
+    ▼
+AppRouter
+    │
+    ▼
+Routes
+
+There is no BrowserRouter anywhere.
+
+So the error is expected.
+
+Ques 01 : But what's the correct architecture?
+
+Since we are building a corporate Micro Frontend, 
+let's first understand the design.
+
+**There are three common approaches.
+
+Option 1 — Every application owns its own Router (not recommended)
+
+Host:
+<BrowserRouter>
+    <HostApp />
+</BrowserRouter>
+
+Portal:
+<BrowserRouter>
+    <PortalApp />
+</BrowserRouter>
+
+Admin:
+<BrowserRouter>
+    <AdminApp />
+</BrowserRouter>
+
+Problem:
+
+Host BrowserRouter
+        │
+        ▼
+Portal BrowserRouter
+
+Nested routers are generally not what we want for a 
+federated application.
+
+-----------------------------------------------------------
+
+Option 2 — Host owns the Router (Most common)
+
+Host:
+<BrowserRouter>
+    <Host Routes>
+        <Portal />
+        <Admin />
+    </Host Routes>
+</BrowserRouter>
+
+Portal:
+<Routes>
+...
+</Routes>
+
+Notice:
+Portal does not create a BrowserRouter.
+
+It only provides Routes.
+
+This is how many enterprise 
+Module Federation applications are structured.
+
+Ques 02 : But then why doesn't standalone Portal work?
+
+Because when we visit:
+http://localhost:5001
+
+there is no Host.
+
+So there is no BrowserRouter.
+
+Current flow:
+Browser
+↓
+Portal
+↓
+Routes
+
+❌
+
+Thus, No Router.
+
+-----------------------------------------------------------
+
+Option 3 — Enterprise Solution [Recommended]
+
+This is the one which recommended.
+
+The Portal exports two different entry points.
+
+Entry 1: For Module Federation
+
+PortalApp Contains:
+Routes
+Theme
+Redux
+
+NO BrowserRouter
+
+because Host already owns routing.
+
+Entry 2: Standalone Application
+
+StandalonePortal Contains:
+<BrowserRouter>
+    <PortalApp/>
+</BrowserRouter>
+
+Now
+
+Running inside Host:
+Host
+↓
+BrowserRouter
+↓
+PortalApp
+↓
+Routes
+
+Works.
+
+Running independently:
+Browser
+↓
+BrowserRouter
+↓
+PortalApp
+↓
+Routes
+
+Also works.
+
+*** Architecture:
+
+Instead of:
+App
+
+think like this:
+
+PortalRoot
+        │
+        ▼
+PortalApp
+        │
+        ▼
+AppRouter
+
+Where,
+PortalApp Contains:
+Providers
+Routes
+
+
+PortalRoot Contains:
+
+BrowserRouter
+↓
+PortalApp
+
+Then main.tsx becomes:
+main.tsx
+↓
+PortalRoot
+↓
+BrowserRouter
+↓
+PortalApp
+↓
+Routes
+
+While Host imports PortalApp
+NOT
+PortalRoot
+
+because Host already has a BrowserRouter.
+
+Ques 03 : Why do large companies prefer this?
+
+Because they need both:
+
+✅ Local development:
+http://localhost:5001
+
+and
+
+✅ Integration:
+
+http://localhost:5000/portal
+
+without changing code.
+
+===========================================================
+
+Recommendation for AssistMitra project
+
+Since we are building this from scratch and want a corporate-quality architecture:
+
+✅ Host should own the global BrowserRouter.
+✅ Portal and Admin should expose route-based applications without BrowserRouter.
+✅ Standalone main.tsx for Portal/Admin should wrap the app with BrowserRouter so each remote can still run independently during development.
+
+This gives us:
+
+http://localhost:5000/portal ✅
+http://localhost:5001 ✅
+No nested routers ✅
+Clean enterprise architecture ✅
+
+portal-web/
+│
+├── src/
+│   ├── main.tsx                 ← Standalone bootstrap
+│   ├── App.tsx                  ← Application
+│   │
+│   ├── mfe/
+│   │   ├── expose.ts         ← Module Federation entry (update to RemoteApp.tsx)
+│   │   └── index.ts
+│   │
+│   ├── providers/
+│   │      AppProviders.tsx
+│   │
+│   └── routes/
+
+
+Hence,
+1. main.tsx : responsible for standalone bootstrapping.
+2. App.tsx : focused on the application.
+3. RemoteApp.tsx : as the Module Federation entry point.
+
+===========================================================
+
+*** One more important point to note for BrowseRouter issue:
+
+With this structure, 
+RemoteApp renders App, and App renders AppRouter.
+
+That means AppRouter must not create its own BrowserRouter.
+
+It should only contain:
+import { Routes, Route } from "react-router-dom";
+
+const AppRouter = () => {
+  return (
+    <Routes>
+      {/* routes */}
+    </Routes>
+  );
+};
+
+export default AppRouter;
+
+Thus, No BrowserRouter inside AppRouter.
+
+-----------------------------------------------------------
+
+*** Final execution flow:
+
+Standalone (localhost:5001):
+
+  main.tsx
+    ↓
+  AppProviders
+    ↓
+  BrowserRouter
+    ↓
+  App
+    ↓
+  AppRouter
+    ↓
+  Routes
+
+
+Host (localhost:5000/portal):
+
+  Host main.tsx
+      ↓
+  Host AppProviders
+      ↓
+  Host BrowserRouter
+      ↓
+  Portal RemoteApp
+      ↓
+  App
+      ↓
+  AppRouter
+      ↓
+  Routes
+
+This keeps responsibilities clean:
+
+01: main.tsx → standalone bootstrap.
+02: AppProviders → providers only.
+03: App.tsx → application root.
+04: RemoteApp.tsx → federation entry.
+05: AppRouter.tsx → routing only.
+
+It requires only one additional file (RemoteApp.tsx) per remote, 
+leaves your existing AppProviders unchanged, and follows a 
+clean separation of concerns suitable for an 
+enterprise micro frontend architecture.
+
+===========================================================
+
+# EXPLANATION OF APPROACH Redux sharing strategies:
+
+Why this approach?
+
+Compared with other Redux sharing strategies:
+
+--------------------------------------------------------------
+| Approach                               | Recommended?              | Reasons                                           |
+| ---------------------------------------| --------------------------| --------------------------------------------------|
+| Separate Redux in every app            | ❌                        | Logic gets duplicated and drifts over time.       | 
+|                                        |                           |                                                   | 
+|------------------------------------------------------------------------------------------------------------------------|
+| One Redux store shared at runtime      | ⚠️ Only for very tightly  | Creates runtime dependencies, harder independent  | 
+|through Module Federation               | coupled MFEs              | deployment, and lower resilience.                 |
+|----------------------------------------|---------------------------|---------------------------------------------------|
+| **Shared Redux slices package  | ✅ **Best for most enterprise     | Shared business logic, independent deployments,   |
+| (`@assistmitra/store`) with    |       projects**                  | clear ownership, excellent maintainability.       |
+|  one store per application**   |                                   |                                                   |
+----------------------------------------------------------------------------------------------------------------------------
+
+==================================================================================================================================
+
+# Fix for Error: 'No User Recieved':
+
+Based on everything we've built, the architecture should be:
+
+✅ Host → passes props to Remote (React way)
+✅ Host ↔ Remote → communicate using Events (independent communication)
+✅ Shared Redux → global application state (Phase 7.6.2)
+
+These are three different communication mechanisms, and each has a different responsibility. We should keep all three because that's how large enterprise micro-frontend platforms are typically structured.
+
+Why you're seeing this
+
+You currently have two independent sources of user data.
+
+Source 1 (Props)
+
+Host:
+
+<PortalApp user={currentUser} />
+
+Portal receives:
+
+const RemoteApp = ({ user }: PortalAppProps) => {
+  ...
+};
+
+This works.
+
+Source 2 (Event)
+
+Host emits
+
+emit(APP_EVENTS.USER_UPDATED, currentUser);
+
+Portal subscribes
+
+subscribe(APP_EVENTS.USER_UPDATED, ...)
+
+This also works.
+
+But...
+
+Your Portal UI still says
+
+No user received
+
+because the page is not using the prop.
+
+Instead it is rendering
+
+const [user, setUser] = useState(null);
+
+and waits for an event.
+
+This is the important design decision
+
+There are two possibilities.
+
+Option A (Recommended)
+
+Props are the source of truth.
+
+Events are only notifications.
+
+Example
+
+Host
+ │
+ │ props
+ ▼
+Portal
+
+Event only says
+
+USER_UPDATED
+
+Portal then refreshes data.
+
+This is the approach used by many enterprise React MFEs.
+
+Option B
+
+Events carry data.
+
+Host
+ │
+ emit(user)
+ ▼
+Portal
+
+Portal stores user from event.
+
+No props required.
+
+Which one should we choose?
+
+Option A.
+
+Because it is:
+
+easier to debug
+predictable
+React standard
+SSR friendly
+strongly typed
+enterprise standard
+
+Events should not replace props.
+
+Events should notify.
+
+Therefore we should change the event.
+
+Instead of
+
+emit(APP_EVENTS.USER_UPDATED, currentUser);
+
+we emit
+
+emit(APP_EVENTS.USER_UPDATED);
+
+or
+
+emit(APP_EVENTS.USER_REFRESH);
+
+meaning
+
+Hey Portal,
+the user has changed.
+
+Portal already has the user from props.
+
+Then what should Portal do?
+
+RemoteApp
+
+interface PortalAppProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+const RemoteApp = ({ user }: PortalAppProps) => {
+  useEffect(() => {
+    const unsubscribe = subscribe(
+      APP_EVENTS.USER_UPDATED,
+      () => {
+        console.log("User updated");
+      },
+    );
+
+    return unsubscribe;
+  }, []);
+
+  return <AppRouter user={user} />;
+};
+
+export default RemoteApp;
+
+Notice:
+
+Props contain data
+Event only notifies
+
+Then AppRouter
+
+interface AppRouterProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+const AppRouter = ({
+  user,
+}: AppRouterProps) => (
+  <Routes>
+    <Route
+      path="/"
+      element={<ProfilePage user={user} />}
+    />
+  </Routes>
+);
+
+export default AppRouter;
+
+ProfilePage
+
+interface ProfilePageProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+const ProfilePage = ({
+  user,
+}: ProfilePageProps) => (
+  <>
+    <h1>Portal Profile</h1>
+
+    <p>{user.name}</p>
+
+    <p>{user.email}</p>
+  </>
+);
+
+export default ProfilePage;
+
+No state.
+
+No subscribe.
+
+Just render props.
+
+Then why subscribe?
+
+Only for side effects.
+
+Example
+
+subscribe(APP_EVENTS.USER_UPDATED, () => {
+    queryClient.invalidateQueries();
+});
+
+or
+
+subscribe(APP_EVENTS.LOGOUT, () => {
+    navigate("/login");
+});
+
+or
+
+subscribe(APP_EVENTS.THEME_CHANGED, () => {
+    ...
+});
+
+Events become notifications instead of data transport.
+
+================================================================
+
+# Verify Shared Package build is not require.
+
+Ques 01 : Why shared-package build is not required?
+
+Your shared packages currently expose source files directly:
+{
+  "main": "./src/index.ts",
+  "types": "./src/index.ts"
+}
+
+For example:
+import { appTheme } from "@assistmitra/theme";
+
+When Vite builds host-web, it follows that import:
+
+host-web
+   ↓ imports
+@assistmitra/theme
+   ↓ points to
+packages/theme/src/index.ts
+   ↓
+Vite compiles this TypeScript
+   ↓
+Includes it in the host production bundle
+
+Therefore, @assistmitra/theme does not need to 
+separately create:
+packages/theme/dist/
+
+The application build compiles the shared-package source 
+along with the application source.
+
+Simple example:
+Suppose theme/src/index.ts has an error:
+export const appTheme: InvalidType = {};
+
+Then this command will fail:
+
+pnpm --filter host-web build
+
+It fails because host-web imports @assistmitra/theme, 
+and Vite/TypeScript must process the theme package 
+to build the application.
+
+That is what “shared packages are 
+verified automatically during 
+application builds” means.
+
+
+Ques : How shared packages are verified?
+
+They are verified through the applications that use them.
+
+@assistmitra/theme
+   → used by Host, Portal and Admin
+
+@assistmitra/types
+   → used by Host, Portal and Admin
+
+@assistmitra/app-events
+   → used by Host, Portal and Admin
+
+@assistmitra/store
+   → used by the applications
+
+When all three application builds succeed:
+pnpm --filter portal-web build
+pnpm --filter admin-web build
+pnpm --filter host-web build
+
+
+we verify that:
+shared-package imports resolve;
+exported values and types exist;
+TypeScript compilation succeeds;
+Vite can process the shared source;
+shared packages can be included in production bundles.
+Direct type-check verification
+
+For additional direct verification without creating a package 
+dist folder, run:
+
+pnpm exec tsc -p packages/theme/tsconfig.json --noEmit
+pnpm exec tsc -p packages/ui/tsconfig.json --noEmit
+pnpm exec tsc -p packages/types/tsconfig.json --noEmit
+pnpm exec tsc -p packages/store/tsconfig.json --noEmit
+pnpm exec tsc -p packages/app-events/tsconfig.json --noEmit
+
+--noEmit means:
+
+Check TypeScript
+       ↓
+Report errors
+       ↓
+Do not generate dist files
+
+This is optional additional verification. 
+The application production builds are still the main verification.
+
+-----------------------------------------------------------
+
+Ques : Do we need separate shared-package builds?
+
+No, not with the current Just-in-Time 
+internal-package architecture.
+
+A separate package build would be needed when:
+publishing the package to npm;
+using the package outside this monorepo;
+distributing independently compiled package artifacts;
+preventing consuming applications from compiling source code.
+
+our shared packages are private and used only 
+inside this frontend monorepo, 
+so the current approach is valid.
+
+-----------------------------------------------------------
+
+Ques : Why run pnpm build after individual builds?
+
+It is not required to prove the applications can build. 
+The individual commands already prove that.
+
+The purposes are different:
+Individual builds
+pnpm --filter portal-web build
+pnpm --filter admin-web build
+pnpm --filter host-web build
+
+These help identify exactly which application has a problem.
+
+For example:
+Portal passed
+Admin failed
+Host passed
+
+We immediately know the issue is in Admin.
+
+Root Turborepo build:
+pnpm build
+
+This verifies that the whole repository can be built 
+using one command.
+
+That matters later for:
+GitHub Actions;
+CI/CD pipelines;
+production build automation;
+Turborepo task orchestration;
+Turborepo caching.
+
+So we run pnpm build once after the individual builds pass 
+to verify the monorepo-level build command.
+
+We do not need to run both approaches every day.
+
+During debugging:
+Individual build command
+
+For complete validation or CI:
+pnpm build
+
+================================================================

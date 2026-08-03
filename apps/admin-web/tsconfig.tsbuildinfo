@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/mfe/remoteapp.tsx","./src/mfe/index.ts","./src/pages/dashboardpage.tsx","./src/pages/userspage.tsx","./src/providers/appproviders.tsx","./src/routes/approuter.tsx","./src/routes/index.ts","./src/store/index.ts","./src/store/store.ts"],"version":"6.0.3"}

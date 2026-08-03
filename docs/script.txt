@@ -1,0 +1,180 @@
+Root Scripts
+
+These are the scripts we'll use throughout the project.
+
+|--------------------------------------------------------------------|
+| Script              | Purpose                                      |
+| ------------------- | -------------------------------------------- |
+| `pnpm dev`          | Starts all applications configured           |
+|					  | with a `dev` task in Turbo.                  |
+|--------------------------------------------------------------------|
+| `pnpm build`        | Builds all applications/packages.            |
+| `pnpm lint`         | Runs linting across the workspace.           |
+| `pnpm test`         | Runs tests across the workspace.             |
+| `pnpm type-check`   | Runs TypeScript checks across the workspace. |
+| `pnpm format`       | Formats the codebase with Prettier.          |
+| `pnpm format:check` | Checks formatting without modifying files.   |
+| `pnpm clean`        | Cleans build outputs                         |
+|					  |(we'll implement this in packages/apps later) |
+|--------------------------------------------------------------------|
+| `pnpm prepare`      | Installs Husky Git hooks automatically.      |
+|--------------------------------------------------------------------|
+
+
+================================================================
+
+***** CMD TO START THE APPLICATIONS:
+
+Since we are using a Turborepo + pnpm workspace, 
+there are two common ways to start the applications.
+
+Method 1 - Start all applications together
+
+*(Recommended)
+
+Open the terminal at the project root.
+
+assistmitra-frontend/
+│
+├── apps/
+├── packages/
+├── package.json
+├── turbo.json
+└── pnpm-workspace.yaml
+
+Current terminal path:
+<assistmitra-frontend>
+
+Run:
+pnpm dev
+
+or
+
+turbo run dev
+
+This starts all applications that have a dev script.
+
+Example:
+
+Host
+http://localhost:5000
+
+Portal
+http://localhost:5001
+
+Admin
+http://localhost:5002
+
+-----------------------------------------------------------
+
+Method 2 - Start applications individually
+
+#Terminal 1 (Host)
+
+Go to:
+assistmitra-frontend/
+    └── apps/
+         └── host-web/
+
+Terminal path:
+assistmitra-frontend/apps/host-web>
+
+Run:
+pnpm dev
+
+Port:
+http://localhost:5000
+
+
+#Terminal 2 (Portal)
+
+Go to:
+assistmitra-frontend/
+    └── apps/
+         └── portal-web/
+
+Terminal path:
+assistmitra-frontend/apps/portal-web>
+
+Run:
+pnpm dev
+
+Port:
+http://localhost:5001
+
+
+#Terminal 3 (Admin)
+
+Go to:
+assistmitra-frontend/
+    └── apps/
+         └── admin-web/
+
+Terminal path:
+assistmitra-frontend/apps/admin-web>
+
+Run:
+pnpm dev
+
+Port:
+http://localhost:5002
+
+-----------------------------------------------------------
+
+Method 3 - Shortest Way (Using --filter)
+
+We don't need to go inside each folder. 
+
+Stay at the root:
+assistmitra-frontend>
+
+Start only Host:
+pnpm --filter host-web dev
+
+Start only Portal:
+pnpm --filter portal-web dev
+
+Start only Admin:
+pnpm --filter admin-web dev
+
+Open three terminals and run one command in each.
+
+Host:
+http://localhost:5000
+
+This is the main application.
+
+Portal:
+http://localhost:5001
+
+Useful for developing/testing the Portal independently.
+
+Admin:
+http://localhost:5002
+
+Useful for developing/testing the Admin independently.
+
+===========================================================
+
+Module Federation Flow
+
+Normally, you start all three servers.
+
+Host
+5000
+      │
+      ├────────► Portal (5001)
+      │
+      └────────► Admin (5002)
+
+Open only:
+http://localhost:5000
+
+Then navigate to:
+http://localhost:5000/portal
+http://localhost:5000/admin
+
+Host loads the Portal remote from http://localhost:5001.
+Host loads the Admin remote from http://localhost:5002.
+
+===========================================================
