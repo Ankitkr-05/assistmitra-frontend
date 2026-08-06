@@ -1,0 +1,546 @@
+# Important Git Commit CMD::
+
+From:
+assistmitra-frontend/
+
+Run CMD:
+CASE 01. Check commit history (recommended)
+
+CMD:
+git log --oneline --decorate --graph --all
+
+Example output:
+* a82fd21 (HEAD -> foundation) chore: add commitlint and husky setup
+* b71ca32 ci: add frontend GitHub Actions workflow
+* 9c4de11 feat: initial AssistMitra frontend monorepo setup
+* 45ab123 Initial commit
+
+This shows:
+branch name
+commit order
+commit IDs
+complete history graph
+
+-----------------------------------------------------------
+
+CASE 02. Check only current branch history
+Since we are working on foundation branch:
+
+CMD:
+git log --oneline branchname
+
+Ex:
+git log --oneline foundation
+
+Example:
+a82fd21 chore: add commitlint and husky setup
+b71ca32 ci: add frontend GitHub Actions workflow
+9c4de11 feat: initial AssistMitra frontend monorepo setup
+
+----------------------------------------------------------------
+
+Case 03. Check commits that exist locally but not pushed
+
+CMD:
+git log origin/branchname..branchname --oneline
+
+Ex:
+git log origin/foundation..foundation --oneline
+
+If output appears:
+a82fd21 chore: add commitlint and husky setup
+
+it means those commits are only local.
+
+-----------------------------------------------------------
+
+Case 04. Check remote history
+
+CMD:
+git log origin/branchname --oneline
+
+Example:
+git log origin/foundation --oneline
+
+This shows what is already on GitHub.
+
+----------------------------------------------------------------
+
+Before squashing, check working state
+
+Run:
+git status
+
+Expected:
+nothing to commit, working tree clean
+
+If you have changes:
+Changes not staged for commit
+
+then either:
+Option 1 — Commit them
+git add .
+git commit -m "chore: save changes"
+
+Option 2 — Temporarily keep them
+git stash
+
+Later restore:
+git stash pop
+If you decide to squash
+
+Example:
+Current history:
+feat: initial AssistMitra frontend monorepo
+ci: add github actions
+chore: add husky
+
+We want:
+feat: initial AssistMitra frontend monorepo
+
+Then:
+git reset --soft HEAD~3
+
+(Replace 3 with the number of commits you want to merge)
+
+Then:
+git commit -m "feat: initial AssistMitra frontend monorepo"
+
+Verify:
+git log --oneline
+
+Then update GitHub:
+git push --force-with-lease origin foundation
+
+Important for our case:
+Because this is a new repository and 
+nobody else is working on foundation, squashing with:
+git push --force-with-lease
+is safe.
+
+For a shared enterprise branch like main,
+ we would avoid rewriting history.
+
+================================================================
+
+PHASE 03 - More Explanations of above as per situtions.
+
+current status means:
+our branch is ahead of 'origin/main' by 2 commits.
+
+We already have 2 local commits that are not pushed.
+
+Also, We have:
+Staged changes (ready to commit)
+------------------------------------
+new file:   .husky/commit-msg
+new file:   .husky/pre-commit
+new file:   docs/gitcmd.txt
+modified:   docs/steps.txt
+
+Unstaged change
+-----------------------------
+modified: docs/gitcmd.txt
+
+So our goal is:
+Combine existing 2 local commits + 
+current staged/unstaged changes into one 
+clean commit with a single message.
+
+Example final history:
+
+origin/main
+      |
+      |
+feat: setup project git workflow and documentation
+      |
+      HEAD
+
+-------------------------------------------------      
+
+Step 1: First checkyour current commit history
+
+Run:
+git log --oneline --decorate -5
+
+Example output:
+0ad3c87 (HEAD -> main) Testing Husky working or Not
+d7079b9 Testing Husky working or Not
+f51f873 (origin/main) ci: add frontend GitHub Actions workflow
+6d7913c feature: updated steps 01
+cd53e42 feat: initial AssistMitra frontend monorepo setup
+
+Here we confirm the 2 commits we want to squash.
+
+----------------------------------------------------------------
+
+Step 2: Check exactly what is inside those commits (optional but recommended)
+
+Run CMD:
+git show --stat HEAD
+
+This shows latest commit files.
+
+Then:
+git show --stat HEAD~1
+
+This shows previous commit files.
+
+You can verify nothing important is missing.
+
+----------------------------------------------------------------
+
+Step 3: Add remaining unstaged changes
+
+Currently:
+modified: docs/gitcmd.txt
+is not staged.
+
+Run CMD:
+git add .
+
+Now check:
+git status
+
+Expected:
+Changes to be committed:
+new file:   .husky/commit-msg
+new file:   .husky/pre-commit
+new file:   docs/gitcmd.txt
+modified:   docs/steps.txt
+
+================================================================
+
+Step 4: Squash all local commits into one
+
+Because we have exactly 2 commits ahead of origin:
+
+Run CMD:
+git reset --soft HEAD~2
+
+----------------------------------------------------------------
+
+origin/main
+    |
+    A  initial commit
+    |
+    B  commit 1 (6d7913c feature: updated steps 01)
+    |
+    C  commit 2 (f51f873 (origin/main) ci: add frontend GitHub Actions workflow)
+    |
+    B  commit 3 (d7079b9 Testing Husky working or Not)
+    |
+    C  commit 4 (0ad3c87 (HEAD -> main) Testing Husky working or Not)
+    |
+    D  our staged changes
+    |
+   HEAD
+
+----------------------------------------------------------------
+
+Step 5: Verify
+
+Run CMD:
+git status
+
+We will see:
+Changes to be committed:
+(use "git restore --staged <file>..." to unstage)
+new file:   .github/workflows/commitlint.yaml
+new file:   .husky/commit-msg
+new file:   .husky/pre-commit
+new file:   commitlint.config.mjs
+new file:   docs/gitcmd.txt
+modified:   docs/steps.txt
+
+----------------------------------------------------------------
+
+Check:
+
+CMD:
+git log --oneline -3
+
+We will see only:
+initial commit
+
+Example:
+f51f873 (HEAD -> main, origin/main) ci: add frontend GitHub Actions workflow
+6d7913c feature: updated steps 01
+cd53e42 feat: initial AssistMitra frontend monorepo setup
+
+----------------------------------------------------------------
+
+Step 6: Create our single final commit
+
+Example:
+git commit -m "feat: setup git workflow and documentation"
+
+Now history:
+git log --oneline -3
+
+Expected:
+xxxxx feat: setup git workflow and documentation
+yyyyy feat: initial AssistMitra frontend monorepo
+
+----------------------------------------------------------------
+
+Step 7: Push safely
+
+Because history changed locally:
+CMD:
+git push --force-with-lease origin main
+
+Use force-with-lease, not force:
+
+✅ Safe:
+git push --force-with-lease
+
+----------------------------------------------------------------
+
+Expalanations of above::
+
+Skelton Tree/Graph as per our scenario:
+
+origin/main
+    |
+    A  initial commit
+    |
+    B  commit 1 (6d7913c feature: updated steps 01)
+    |
+    C  commit 2 (f51f873 (origin/main) ci: add frontend GitHub Actions workflow)
+    |
+    B  commit 3 (d7079b9 Testing Husky working or Not)
+    |
+    C  commit 4 (0ad3c87 (HEAD -> main) Testing Husky working or Not)
+    |
+    D  our staged changes
+    |
+   HEAD
+
+----------------------------------------------------------------
+
+# Current Git history:
+
+our output:
+0ad3c87 (HEAD -> main) Testing Husky working or Not
+d7079b9 Testing Husky working or Not
+f51f873 (origin/main) ci: add frontend GitHub Actions workflow
+6d7913c feature: updated steps 01
+cd53e42 feat: initial AssistMitra frontend monorepo setup
+
+Current graph:
+
+origin/main
+    |
+    |
+cd53e42  feat: initial AssistMitra frontend monorepo setup
+    |
+6d7913c  feature: updated steps 01
+    |
+f51f873  ci: add frontend GitHub Actions workflow
+    |
+d7079b9  Testing Husky working or Not        <-- Commit 1 (local)
+    |
+0ad3c87  Testing Husky working or Not        <-- Commit 2 (local)
+    |
+Working tree changes/Stage changes
+    |
+   HEAD
+
+our requirement:
+
+We want:
+
+Before:
+origin/main
+    |
+f51f873  ci: add frontend GitHub Actions workflow
+    |
+d7079b9  Testing Husky working or Not
+    |
+0ad3c87  Testing Husky working or Not
+    |
+(staged + unstaged changes)
+
+After:
+origin/main
+    |
+f51f873  ci: add frontend GitHub Actions workflow
+    |
+NEW SINGLE COMMIT
+    |
+feat: setup husky and git workflow documentation
+
+Meaning:
+Remove two separate Husky commits
+Combine them
+Include current staged changes
+Create one clean commit message without loosing all changes.
+
+----------------------------------------------------------------
+
+Ques : Why HEAD~2?
+
+First understand HEAD.
+
+Currently:
+
+HEAD
+ |
+0ad3c87
+ |
+d7079b9
+ |
+f51f873
+
+HEAD~1 means:
+
+Go one commit behind HEAD
+
+So:
+git reset --soft HEAD~1
+
+means:::
+
+Move HEAD from:
+0ad3c87
+
+to:
+d7079b9
+
+It removes only the latest commit.
+
+HEAD~2 means:
+
+Go two commits behind HEAD
+
+So:
+git reset --soft HEAD~2
+
+moves HEAD from:
+0ad3c87
+
+back to:
+f51f873
+
+Graph after reset:
+origin/main
+    |
+f51f873  ci: add frontend GitHub Actions workflow
+    |
+    HEAD
+
+But important point:
+--soft does not delete changes.
+
+The changes from:
+
+d7079b9
++
+0ad3c87
++
+current staged changes
++
+current unstaged changes
+
+all become staged.
+
+Then we can create one fresh commit.
+
+================================================================
+
+PHASE 03:
+
+Case 1 - (Recommended): Remove the last testing commit:
+
+Suppose our history is:
+A.  feat: initial AssistMitra frontend monorepo
+B.  Testing Husky working or Not   ← latest
+
+Expectations:
+we don't want commit B.
+
+Run CMD:
+git reset --soft HEAD~1
+
+This will:
+✅ remove the last commit
+✅ keep all its file changes staged
+✅ allow you to recommit with the previous changes or 
+discard them as needed
+
+If the Husky-testing commit didn't contain any changes 
+we want to keep, 
+we can simply unstage or discard those changes 
+before making our proper commit.
+
+----------------------------------------------------------------
+
+Case 2 (Best for our situation): 
+        Squash everything into one clean commit
+
+If we want the repository history to look like:
+feat: initial AssistMitra frontend monorepo
+
+instead of:
+feat: initial AssistMitra frontend monorepo
+Testing Husky working or Not
+
+run:
+git reset --soft HEAD~1
+git commit -m "feat: initial AssistMitra frontend monorepo"
+git push --force-with-lease
+
+--force-with-lease is the safe way to 
+overwrite the remote history.
+
+-----------------------------------------------------------
+
+Case 3: Create the foundation branch now (Recommended)
+
+Once main is clean:
+git switch -c foundation
+git push -u origin foundation
+
+This makes foundation your reusable boilerplate branch.
+
+----------------------------------------------------------------
+
+Note:
+If the testing commit has already been pushed, the cleanest approach is:
+
+Remove or squash the unwanted commit.
+Force-push safely CMD:
+git push --force-with-lease origin main
+
+Because we are the only developer at this stage, 
+rewriting history is safe. 
+
+Once multiple developers start working on the repository, 
+avoid rewriting shared history unless everyone coordinates.
+
+================================================================
+
+PHASE 03: To Create a new Branch and Push all changes:
+
+Suppose creating from Existing Branch - Main
+New Branch Name - foundations
+
+Create foundation branch
+
+From assistmitra-frontend/:
+
+git switch main
+git pull origin main
+git switch -c foundation
+git push -u origin foundation
+
+Or
+----
+
+git checkout main
+git pull
+git checkout -b foundation
+git push -u origin foundation
+
+===========================================================

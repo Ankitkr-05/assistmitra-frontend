@@ -7447,9 +7447,395 @@ Confirm all steps are green
 
 ===========================================================
 
+## Tips and Steps: For Commit message setup using Husky:
+
+commit-message rules like feat: and fix: 
+should be enforced before the code reaches GitHub, 
+and also checked in CI.
+
+Ques: Where to set the rule?
+
+Not in frontend-ci.yml only.
+
+We need to enforce it in two places:
+i. Locally with Husky
+ii. commit-msg hook
+
+blocks bad commit messages before 
+commit is accepted.
+
+In CI:
+checks commit messages on pull requests / pushes
+blocks non-compliant commits that bypass local hooks
+
+That is the enterprise pattern.
+
+===========================================================
+
+# STEPS For COMMIT-MSG using Husky and Commitlint:
+
+STEP 7.10.1 — Add Commitlint dependency
+
+From the repo root:
+assistmitra-frontend/
+
+CMD:
+pnpm add -Dw @commitlint/cli @commitlint/config-conventional husky
+
+Husky is the tool that runs local git hooks, 
+and commitlint is the tool that checks commit message format.
+
+Husky supports commit-message hooks, 
+and commitlint is designed to lint commit messages 
+against a convention.
+
+-----------------------------------------------------------
+
+STEP 7.10.2 — Update root package.json
+
+Path:
+Package.json of assistmitra-frontend
+
+Add a prepare script in the root package.json:
+{
+  "scripts": {
+    "prepare": "husky"
+  }
+}
+
+Husky’s recommended setup uses a prepare script 
+so hooks are installed automatically after 
+dependencies are installed.
+
+-----------------------------------------------------------
+
+STEP 7.10.3 — Create commitlint.config.mjs
+
+Path:
+assistmitra-frontend/commitlint.config.mjs
+
+Code:
+export default {
+  extends: ["@commitlint/config-conventional"],
+};
+
+Commitlint’s conventional setup is to 
+extend @commitlint/config-conventional. 
+
+When the project is ESM, 
+commitlint recommends using the .mjs config file.
+
+-----------------------------------------------------------
+
+STEP 7.10.4 — Create Husky commit-msg hook
+
+Path:
+assistmitra-frontend/.husky/commit-msg
+
+Code:
+pnpm exec commitlint --edit "$1"
+
+Verify:
+Run
+
+dir .husky
+
+You should now see something like:
+
+.husky
+│
+├── commit-msg
+├── pre-commit
+└── _
+
+**Put it inside .husky/commit-msg file.
+*** There already .husky/_/commit-msg file will be there,
+Please dont update that file.
+
+-----------------------------------------------------------
+
+Husky hooks are just files inside .husky/, 
+and adding a new hook is as simple as creating the file.
+
+Husky uses Git’s core.hooksPath mechanism, 
+so the hook file itself is the hook.
+
+This will block bad commit messages locally. 
+For example, these will pass:
+git commit -m "feat: add portal profile page"
+git commit -m "fix: correct host routing"
+
+These will fail:
+git commit -m "abc changes"
+git commit -m "update code"
+
+or directly check by executing:
+CMD:
+git commit --allow-empty -m "Testing Husky"
+
+It should fail with something like:
+type must be one of
+
+feat
+fix
+docs
+style
+refactor
+test
+build
+ci
+perf
+chore
+...
+
+-----------------------------------------------------------
+
+STEP 7.10.5 — Add GitHub Actions commit-message check
+
+Path:
+assistmitra-frontend/.github/workflows/commitlint.yml
+
+GitHub Actions workflow files must live under 
+.github/workflows, and workflows can be filtered by 
+branches for push and pull_request events. 
+
+GitHub accepts both .yml and .yaml; I recommend .yml.
+
+Code:
+name: Commitlint
+
+on:
+  push:
+    branches:
+      - main
+      - foundation
+  pull_request:
+    branches:
+      - main
+      - foundation
+
+jobs:
+  commitlint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint commit messages on push
+        if: github.event_name == 'push'
+        run: pnpm exec commitlint --from "${{ github.event.before }}" --to "${{ github.sha }}" --verbose
+
+      - name: Lint commit messages on pull request
+        if: github.event_name == 'pull_request'
+        run: pnpm exec commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+
+That gives us both:
+
+local enforcement through Husky
+repository-level enforcement through GitHub Actions
+
+-----------------------------------------------------------
+
+STEP 7.10.6 — Commit and push
+git add .
+git commit -m "chore: add commitlint and husky setup"
+git push
+
+The commit-message enforcement part is now fully covered by:
+Husky locally
+Commitlint config
+GitHub Actions in CI
+
+-----------------------------------------------------------
+# Table Content for Husky COMMIT-MSG:
+
+| Type         | Purpose                                         | Example                                               |
+| ------------ | ----------------------------------------------- | ----------------------------------------------------- |
+| **feat**     | New feature                                     | `feat: add user profile page`                         |
+| **fix**      | Bug fix                                         | `fix: resolve login redirect issue`                   |
+| **docs**     | Documentation only                              | `docs: update README with setup steps`                |
+| **style**    | Formatting only (no logic changes)              | `style: format AppRouter using prettier`              |
+| **refactor** | Improve existing code without changing behavior | `refactor: extract user card into reusable component` |
+| **test**     | Add or update tests                             | `test: add auth slice unit tests`                     |
+| **build**    | Build system or dependencies                    | `build: upgrade Vite to 7.2.0`                        |
+| **ci**       | CI/CD pipeline changes                          | `ci: add GitHub Actions workflow`                     |
+| **perf**     | Performance improvement                         | `perf: memoize dashboard table rendering`             |
+| **chore**    | Maintenance work that doesn't fit elsewhere     | `chore: update pnpm lockfile`                         |
+| **revert**   | Revert a previous commit                        | `revert: revert "feat: add profile page"`             |
+
+===========================================================
+
+# Create a new foundation Branch
+Which will contains the skelton for Frontend projects.
+
+STEP 7.10.7 — Create foundation branch
+
+From assistmitra-frontend/:
+
+git switch main
+git pull origin main
+git switch -c foundation
+git push -u origin foundation
+
+Or
+----
+
+git checkout main
+git pull
+git checkout -b foundation
+git push -u origin foundation
+
+-----------------------------------------------------------
+# Explanation on above Git steps on switch and branch creation:
+
+The only difference:
+| Old command                  | New command                | Purpose                           |
+| ---------------------------- | -------------------------- | --------------------------------- |
+| `git checkout main`          | `git switch main`          | Switch to an existing branch      |
+| `git checkout -b foundation` | `git switch -c foundation` | Create and switch to a new branch |
+
+git switch was introduced in Git 2.23 because 
+git checkout had two responsibilities:
+switching branches
+restoring files
+
+Git split them into:
+git switch → Branch operations
+git restore → File restore operations
+
+This makes commands clearer and reduces mistakes.
+
+For AssistMitra, recommended using the newer commands going forward:
+git switch main
+git pull origin main
+git switch -c foundation
+git push -u origin foundation
+
+where, '-c' stands for create.
+In CMD:
+git switch -c foundation
+
+Git does two things in one command:
+i. Creates a new branch named foundation.
+ii. Switches (checks you out) to that new branch immediately.
+
+It's equivalent to the older command:
+git checkout -b foundation
+
+where -b stands for branch (create a new branch).
+
+Examples:
+Switch to an existing branch:
+
+-----------------------------------------------------------
+
+CMD:
+git switch main
+
+Meaning:
+Do not create anything.
+Just move to the main branch.
+
+Create and switch to a new branch:
+git switch -c develop
+
+CMD git switch options:
+| Command                    | Meaning                                                                |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `git switch main`          | Switch to an existing branch                                           |
+| `git switch -c foundation` | Create and switch to a new branch                                      |
+| `git switch -C foundation` | Create the branch, or reset it if it already exists, then switch to it |
+| `git switch -`             | Switch back to the previously checked-out branch                       |
+
+
+===========================================================
+
+# Note for Branch Strategy:
+Branch strategy from here:
+foundation → frozen frontend setup branch
+main → current production branch
+develop → create later, after first deployment, exactly as you requested
+feature/* → new work branches later
+
+===========================================================
+
+# Important Git Commit CMD::
+
+Case 1 - (Recommended): Remove the last testing commit:
+
+Suppose our history is:
+A.  feat: initial AssistMitra frontend monorepo
+B.  Testing Husky working or Not   ← latest
+
+Expectations:
+we don't want commit B.
+
+Run CMD:
+git reset --soft HEAD~1
+
+This will:
+✅ remove the last commit
+✅ keep all its file changes staged
+✅ allow you to recommit with the previous changes or 
+discard them as needed
+
+If the Husky-testing commit didn't contain any changes 
+we want to keep, 
+we can simply unstage or discard those changes 
+before making our proper commit.
+
+-----------------------------------------------------------
+
+Case 2 (Best for our situation): 
+        Squash everything into one clean commit
+
+If we want the repository history to look like:
+feat: initial AssistMitra frontend monorepo
+
+instead of:
+feat: initial AssistMitra frontend monorepo
+Testing Husky working or Not
+
+run:
+git reset --soft HEAD~1
+git commit -m "feat: initial AssistMitra frontend monorepo"
+git push --force-with-lease
+
+--force-with-lease is the safe way to 
+overwrite the remote history.
+
+-----------------------------------------------------------
+
+Case 3: Create the foundation branch now (Recommended)
+
+Once main is clean:
+git switch -c foundation
+git push -u origin foundation
+
+This makes foundation your reusable boilerplate branch.
+
+===========================================================
+
 STEP 12: Backend (Separate Repository)
 
-We'll create later as assistmitra-backend:
+We will  create later as assistmitra-backend:
 
 assistmitra-backend/
 src/
