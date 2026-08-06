@@ -288,6 +288,9 @@ Step 7: Push safely
 
 Because history changed locally:
 CMD:
+git push --force-with-lease origin branchname
+
+Ex:
 git push --force-with-lease origin main
 
 Use force-with-lease, not force:
