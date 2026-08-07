@@ -3,8 +3,8 @@ name: Commitlint
 on:
   push:
     branches:
-      - main
-      - foundation
+      - "**"
+
   pull_request:
     branches:
       - main
@@ -34,10 +34,33 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Validate commits pushed to any branch
       - name: Lint commit messages on push
         if: github.event_name == 'push'
-        run: pnpm exec commitlint --from "${{ github.event.before }}" --to "${{ github.sha }}" --verbose
+        run: |
+          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
 
+            echo "Initial branch push detected. Validating latest commit."
+
+            pnpm exec commitlint \
+              --from HEAD~1 \
+              --to HEAD \
+              --verbose
+
+          else
+
+            pnpm exec commitlint \
+              --from "${{ github.event.before }}" \
+              --to "${{ github.event.after }}" \
+              --verbose
+
+          fi
+
+      # Validate commits included in pull request
       - name: Lint commit messages on pull request
         if: github.event_name == 'pull_request'
-        run: pnpm exec commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+        run: |
+          pnpm exec commitlint \
+            --from "${{ github.event.pull_request.base.sha }}" \
+            --to "${{ github.event.pull_request.head.sha }}" \
+            --verbose
