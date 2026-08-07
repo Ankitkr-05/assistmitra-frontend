@@ -8106,22 +8106,378 @@ followed by:
 
 ===========================================================
 
-STEP 12: Backend (Separate Repository)
+### Updated Final Roadmap ::
 
-We will  create later as assistmitra-backend:
+✅ Phase 7.1 - Module Federation
 
-assistmitra-backend/
-src/
-│
-├── modules/
-├── common/
-├── config/
-├── middleware/
-├── database/
-├── shared/
-├── queues/
-├── logger/
-├── types/
-└── server.ts
+Status: Completed
+
+-------------------------------------------------
+
+✅ Phase 7.2 - Configure Applications
+
+Status: Completed
+
+-------------------------------------------------
+
+✅ Phase 7.3 - Share Dependencies
+
+Status : Completed
+
+-------------------------------------------------
+
+✅ Phase 7.4 - Remote Bootstrap
+
+Status: Completed
+
+-----------------------------------------------------------
+
+✅ Phase 7.5 - Routing
+
+Status: Completed
+
+-----------------------------------------------------------
+
+✅ Phase 7.6 - Application Communication
+
+Status : Completed
+
+Props
+Shared Redux
+Custom Events
+
+-------------------------------------------------
+
+✅ Phase 7.7 - Independent Development
+
+Status : Completed
+
+-----------------------------------------------------------
+
+✅ Phase 7.8 - Build & Release Preparation
+
+Status : Completed
+
+-------------------------------------------------
+
+7.8.1:
+Independent Build
+Shared package verification
+Production build
+
+Status : Completed
+
+-------------------------------------------------
+7.8.2 :
+Production Configuration
+  Environment strategy
+  Production env
+  Remote URLs
+  Asset paths
+
+Status : Completed
+
+-------------------------------------------------
+
+✅ Phase 7.9 - Build Verification
+
+Status : Completed
+
+Verified:
+  Routing
+  Props
+  Redux
+  Events
+  Remote loading
+
+-------------------------------------------------
+
+✅ Phase 7.10 - Git & Repository Setup
+
+Status - Completed
+
+GitHub Repository
+Foundation Branch
+Main Branch
+Husky
+Commitlint
+Git Workflow
+
+-------------------------------------------------
+
+✅ Phase 7.11.1 - Frontend CI
+
+Status : Completed
+
+Install
+Lint
+Type Check
+Production Build
+GitHub Actions
+
+-------------------------------------------------
+
+Next Phase
+Phase 7.11.2 — Deployment
+
+This is the next workstream.
+
+===========================================================
+
+*** Enterprise Deployment Architecture
+
+                        Internet
+                            │
+                            │
+                    assistmitra.com
+                            │
+                    CDN / Static Hosting
+                            │
+        ┌───────────────────┼───────────────────┐
+        │                   │                   │
+        │                   │                   │
+Host Application      Portal Remote      Admin Remote
+assistmitra.com     portal.assistmitra.com   admin.assistmitra.com
+        │                   │                   │
+        └───────────────────┼───────────────────┘
+                            │
+                    Spring Boot APIs
+                            │
+                     PostgreSQL / MySQL
+
+===========================================================
+
+# Phase 7.11.2 Plan
+
+We will complete it in this order.
+
+Step 7.11.2.1 - Deployment Strategy
+
+Decide :
+---------
+CDN
+Reverse Proxy
+Domain
+Subdomains
+
+-----------------------------------------------------------
+
+Step 7.11.2.2 - Step 7.11.2.2 — Hosting Selection (AWS)
+
+We will use the following AWS services:
+
+i. Amazon S3 — Static hosting for React/Vite applications
+
+ii. Amazon CloudFront — Global CDN for frontend applications
+
+iii. Amazon Route 53 — DNS management
+
+iv. AWS Certificate Manager (ACM) — Free SSL certificates
+
+v. AWS Elastic Beanstalk (initial backend hosting) — 
+    Spring Boot application deployment
+
+vi. Amazon RDS (PostgreSQL) — Managed relational database
+
+vii. Amazon CloudWatch — Monitoring and logging
+
+viii. AWS Secrets Manager (later phase) — 
+      Secure secrets and credentials
+
+
+It provides:
+enterprise-grade architecture
+independent frontend deployments
+scalability
+high availability
+global content delivery
+secure HTTPS
+managed infrastructure
+low operational overhead
+
+This is the deployment architecture 
+we will follow throughout the project.
+
+-----------------------------------------------------------
+
+Step 7.11.2.3 - Production Environment Variables
+
+We will finalize:
+
+Host :
+---------
+VITE_PORTAL_REMOTE=https://portal.assistmitra.com/assets/remoteEntry.js
+
+VITE_ADMIN_REMOTE=https://admin.assistmitra.com/assets/remoteEntry.js
+
+Portal :
+---------
+VITE_API_BASE_URL=https://api.assistmitra.com/api/v1
+
+Admin :
+---------
+VITE_API_BASE_URL=https://api.assistmitra.com/api/v1
+
+and SO on.
+other steps till 7.11.2.9 below.
+
+-----------------------------------------------------------
+
+Phase 7.12 — Production Readiness
+
+After deployment, we'll complete:
+Custom domain (assistmitra.com)
+HTTPS/TLS
+Spring Boot backend deployment
+Database
+Monitoring
+Logging
+Error tracking
+Performance optimization
+Analytics
+Security headers
+Caching strategy
+
+-----------------------------------------------------------
+
+*Important: Deployment Architecture
+Please refer the notes inside: docs/notes.txt
+
+SearchBy:
+PHASE 7.11.2 - Deployment Architecture and Notes
+
+===========================================================
+
+*** AFter above notes.
+
+Phase 7.11.2 — Deployment
+
+We will complete this phase in the following order:
+7.11.2.1 Deployment Strategy
+7.11.2.2 Hosting Selection
+7.11.2.3 Production Architecture
+7.11.2.4 AWS Account Preparation
+7.11.2.5 Frontend Deployment
+7.11.2.6 Backend Deployment
+7.11.2.7 Domain Configuration
+7.11.2.8 HTTPS Configuration
+7.11.2.9 Deployment Verification
+
+The first three steps are already completed:
+7.11.2.1 Deployment Strategy
+7.11.2.2 Hosting Selection (AWS)
+7.11.2.3 Production Architecture
+
+===========================================================
+
+We are no completing below right now:
+
+Step 7.11.2.4 — AWS Account Preparation
+
+Objective:
+Prepare an AWS account for deploying the frontend.
+
+What you need to do:
+i. Create an AWS account if you don't already have one.
+ii. Enable billing.
+iii. Add a payment method.
+iv. Set up Multi-Factor Authentication (MFA) for the root account.
+v. Create an IAM Administrator user (do not use the root account for daily work).
+vi. Install the AWS CLI on your development machine.
+vii. Configure the AWS CLI with your IAM user's access keys.
+
+Ques : Why?
+
+This ensures deployments are secure and 
+follow AWS best practices.
+
+----------------------------------------------------------------
+
+Step 7.11.2.5 — Frontend Deployment
+
+In that step, we'll:
+
+Create S3 buckets
+Configure static website hosting
+Set up CloudFront
+Deploy host-web, portal-web, and admin-web
+Verify the deployed micro-frontends
+
+----------------------------------------------------------------
+
+Deliverables:
+
+By the end of this step, we will have:
+
+✅ AWS account
+✅ IAM Admin user
+✅ AWS CLI installed
+✅ AWS CLI configured locally
+
+----------------------------------------------------------------
+
+Later for Deployment start with steps
+Step 7.11.2.4 and Step 7.11.2.5
+
+PLease refer to docs/notes.txt
+
+SearchBy:
+*** IMP: Completion and NOn Completion Details.
+
+Phase 7.11.2 — Deployment
+
+================================================================
+
+Change In Plan:
+
+***** IMPORTANT - We are following below now:
+
+✅ Finish the frontend.
+✅ Build the backend (Spring Boot).
+✅ Complete authentication and core features.
+✅ Purchase assistmitra.com.
+✅ Create an AWS account.
+✅ Deploy the application.
+✅ Enable billing alerts immediately.
+✅ Keep usage within the Free Tier where possible.
+
+===========================================================
+
+CREATED Develop Branch then below.
+
+===========================================================
+
+Phase 7 (Current):
+
+✅ Frontend Foundation
+✅ CI/CD
+✅ Deployment Planning (through 7.11.2.3)
+
+Next:
+🚧 Phase 8 — Backend Development (Spring Boot + PostgreSQL + JWT + Docker)
+
+Then:
+🚧 Phase 9 — Authentication & Business Modules
+
+Then:
+🚧 Purchase assistmitra.com
+
+Then:
+🚧 Create AWS account
+
+Then:
+🚧 Deploy Frontend
+
+Then:
+🚧 Deploy Backend
+
+Finally:
+🚧 Production Readiness
+Monitoring
+Logging
+Analytics
+Security hardening
+Backups
+Scaling
 
 ===========================================================

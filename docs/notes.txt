@@ -5022,3 +5022,885 @@ For complete validation or CI:
 pnpm build
 
 ================================================================
+
+*** PHASE 7.11.2 - Deployment Architecture and Notes ***
+----------------------------------------------------------------
+
+# Final Architecture:
+
+Users
+   │
+   ▼
+assistmitra.com
+   │
+   ▼
+CloudFront (CDN)
+   │
+   ├──────────────► Host App
+   │
+   ├──────────────► Portal Remote
+   │
+   └──────────────► Admin Remote
+
+               │
+               ▼
+        Spring Boot APIs
+               │
+               ▼
+         PostgreSQL / RDS
+
+----------------------------------------------------------------
+
+# AWS vs Azure:
+
+-----------------------------------------------------------
+| Feature             | AWS        | Azure              |
+| ------------------- | ---------- | ------------------ |
+| Enterprise adoption | ⭐⭐⭐⭐⭐      | ⭐⭐⭐⭐⭐              |
+| React/Vite hosting  | Excellent  | Excellent          |
+| Spring Boot hosting | Excellent  | Excellent          |
+| Global CDN          | CloudFront | Azure CDN          |
+| Object storage      | S3         | Blob Storage       |
+| DNS                 | Route 53   | Azure DNS          |
+| SSL                 | ACM        | Azure Certificates |
+| Monitoring          | CloudWatch | Azure Monitor      |
+| Corporate usage     | Very High  | Very High          |
+| Learning resources  | Huge       | Huge               |
+-----------------------------------------------------------
+
+----------------------------------------------------------------
+
+Step 7.11.2.1 — Deployment Strategy
+
+This step is conceptual. No code changes are needed yet.
+
+Its purpose is to answer one question:
+
+Ques : How will our application reach users over the internet?
+
+Ans : An enterprise deployment has several layers.
+
+    Developer
+      │
+      ▼
+    Build Application
+      │
+      ▼
+    Upload Build
+      │
+      ▼
+     CDN
+      │
+      ▼
+    Internet
+      │
+      ▼
+    Browser
+
+----------------------------------------------------------------
+
+** Part 1 — Domain
+What is a domain?
+
+A domain is the human-friendly address 
+people type into a browser.
+
+Examples:
+google.com
+amazon.com
+github.com
+
+For our project:
+assistmitra.com
+
+This is what users will remember instead of an IP address.
+
+----------------------------------------------------------------
+
+Ques: Where do we buy it?
+
+Ans: GoDaddy.
+
+Other common registrars include:
+
+GoDaddy
+Namecheap
+AWS Route 53
+
+Purchasing the domain happens later, before production.
+
+----------------------------------------------------------------
+
+Part 2 — Subdomains
+
+Large enterprise applications rarely live under a single URL.
+Instead, each application has its own subdomain.
+
+For AssistMitra:
+
+--------------------------------------------
+| Application | URL                    |
+| ----------- | ---------------------- |
+| Host        | assistmitra.com        |
+| Portal      | portal.assistmitra.com |
+| Admin       | admin.assistmitra.com  |
+| Backend API | api.assistmitra.com    |
+--------------------------------------------
+
+Why separate subdomains?
+
+Each application can be:
+deployed independently
+rolled back independently
+scaled independently
+maintained by different teams
+
+For example:
+
+Host
+Version 1.0
+
+Portal
+Version 1.4
+
+Admin
+Version 1.2
+
+No need to redeploy everything for one change.
+
+----------------------------------------------------------------
+
+Part 3 — CDN
+
+CDN stands for Content Delivery Network.
+
+Think of it as a global network of servers that 
+cache and serve our static files close to users.
+
+Without a CDN:
+-----------------
+
+Browser
+    │
+    ▼
+Single Server
+
+Every user hits the same origin.
+
+
+With a CDN:
+-----------------
+
+Browser
+      │
+      ▼
+Nearest CloudFront Edge Location
+      │
+      ▼
+S3 Bucket
+
+Benefits:
+faster loading
+lower latency
+reduced origin load
+better scalability
+higher availability
+
+For React applications, 
+this is the standard enterprise approach.
+
+----------------------------------------------------------------
+
+Ques : What files go to the CDN?
+
+our production build output:
+
+dist/
+index.html
+assets/
+remoteEntry.js
+JavaScript
+CSS
+images
+fonts
+
+These are static assets and are ideal for CDN distribution.
+
+----------------------------------------------------------------
+
+Part 4 — Reverse Proxy
+
+A reverse proxy receives incoming requests and 
+forwards them to the correct backend service.
+
+Example:
+
+Browser
+     │
+     ▼
+Reverse Proxy
+     │
+     ├── Host
+     ├── Portal
+     ├── Admin
+     └── Spring Boot API
+
+----------------------------------------------------------------
+
+Responsibilities include:
+SSL termination
+routing requests
+load balancing
+compression
+security headers
+caching
+rate limiting
+
+In AWS, this role is often handled by services like 
+CloudFront, Application Load Balancer (ALB), or 
+API Gateway, depending on the architecture.
+
+----------------------------------------------------------------
+
+Flow : How it all fits together:
+
+User
+↓
+assistmitra.com
+↓
+DNS
+↓
+CloudFront
+↓
+S3
+↓
+Host App
+↓
+loads
+↓
+Portal Remote
+↓
+Admin Remote
+↓
+calls
+↓
+api.assistmitra.com
+↓
+Spring Boot
+↓
+PostgreSQL
+
+----------------------------------------------------------------
+
+Step 7.11.2.2 — Hosting Selection (AWS)
+
+We will use the following AWS services:
+
+---------------------------------------------------------------------------------------------------------------
+| Purpose                 | AWS Service                             | Why                                   |
+| ----------------------- | --------------------------------------- | ------------------------------------- |
+| Static frontend hosting | Amazon S3                               | Durable, low-cost static hosting      |
+| Global CDN              | Amazon CloudFront                       | Fast global content delivery          |
+| DNS                     | Amazon Route 53                         | Reliable DNS management               |
+---------------------------------------------------------------------------------------------------------------
+| SSL certificates        | AWS Certificate Manager                 | Free managed HTTPS certificates       |
+|                         | (ACM)                                   |                                       |
+---------------------------------------------------------------------------------------------------------------
+| Backend hosting         | AWS Elastic Beanstalk                   | Suitable for Spring Boot applications |
+|                         | or ECS/App Runner                       |                                       |
+---------------------------------------------------------------------------------------------------------------
+| Database                | Amazon RDS (PostgreSQL)                 | Managed relational database           |
+| Cache (future)          | Amazon ElastiCache (Redis)              | High-performance caching              |
+| Secrets                 | AWS Secrets Manager                     | Secure credential management          |
+| Monitoring              | Amazon CloudWatch                       | Logs, metrics, and alerts             |
+---------------------------------------------------------------------------------------------------------------
+
+----------------------------------------------------------------
+
+Ques 01 : Why S3?
+
+Ans: An S3 bucket stores our built frontend files:
+host-web/dist
+
+After deployment, users download:
+index.html
+JavaScript bundles
+CSS
+images
+fonts
+remoteEntry.js
+
+No server-side rendering is needed for 
+our current architecture.
+
+----------------------------------------------------------------
+
+Ques 02 : Why CloudFront?
+
+CloudFront sits in front of S3.
+
+User
+↓
+CloudFront
+↓
+S3
+
+It caches content at edge locations worldwide, 
+reducing latency and improving availability.
+
+----------------------------------------------------------------
+
+Ques 03 : Why Route 53?
+
+Route 53 maps our domain to AWS resources.
+
+For example:
+
+---------------------------------------
+
+    assistmitra.com
+          ↓
+      CloudFront
+
+---------------------------------------
+
+    portal.assistmitra.com
+          ↓
+      CloudFront
+
+---------------------------------------
+
+    admin.assistmitra.com
+          ↓
+      CloudFront
+
+---------------------------------------
+
+    api.assistmitra.com
+          ↓
+      Spring Boot
+
+----------------------------------------------------------------
+
+Ques 04 : Why ACM?
+
+AWS Certificate Manager provides HTTPS certificates.
+
+Users will access:
+https://assistmitra.com
+
+instead of:
+http://assistmitra.com
+
+HTTPS is essential for production security.
+
+----------------------------------------------------------------
+
+Ques 05 : Why RDS?
+
+Our Spring Boot application will persist data in a 
+managed PostgreSQL database, providing backups, scaling, and 
+high availability without managing database servers directly.
+
+----------------------------------------------------------------
+
+## Final Frozen AWS Deployment Stack:
+
+-------------------------------------------------------------------------------------
+| Layer            | Technology                                                     |
+| ---------------- | -------------------------------------------------------------- |
+| Domain Registrar | GoDaddy                                                        |
+| DNS              | AWS Route 53                                                   |
+| CDN              | Amazon CloudFront                                              |
+| Frontend Hosting | Amazon S3                                                      |
+| Host App         | S3 + CloudFront                                                |
+| Portal App       | S3 + CloudFront                                                |
+| Admin App        | S3 + CloudFront                                                |
+| Backend          | Spring Boot                                                    |
+| Backend Hosting  | AWS Elastic Beanstalk (or ECS/App Runner as the project grows) |
+| Database         | Amazon RDS (PostgreSQL)                                        |
+| SSL              | AWS Certificate Manager                                        |
+| Monitoring       | Amazon CloudWatch                                              |
+--------------------------------------------------------------------------------------
+
+----------------------------------------------------------------
+
+*** Final Frozen Backend Technology Stack:
+
+---------------------------------------------------------------------------
+| Layer              | Technology                           | Decision  |
+| ------------------ | ------------------------------------ | --------  |
+| Language           | Java 21 LTS                          | ✅        |
+| Framework          | Spring Boot 3.x                      | ✅        |
+| Build Tool         | Maven                                | ✅        |
+| API Style          | REST                                 | ✅        |
+| ORM                | Spring Data JPA + Hibernate          | ✅        |
+| Database           | PostgreSQL                           | ✅        |
+| Authentication     | JWT + Refresh Tokens                 | ✅        |
+| Validation         | Bean Validation (Jakarta Validation) | ✅        |
+| Documentation      | OpenAPI / Swagger                    | ✅        |
+| Database Migration | Flyway                               | ✅        |
+| Testing            | JUnit 5 + Mockito                    | ✅        |
+| Containerization   | Docker + Docker Compose              | ✅        |
+| Logging            | SLF4J + Logback                      | ✅        |
+| Monitoring         | Spring Boot Actuator                 | ✅        |
+| Deployment         | AWS Elastic Beanstalk (initial)      | ✅        |
+| CDN                | CloudFront (frontend only)           | ✅        |
+| GraphQL            | Phase 2 (after REST)                 | ✅        |
+---------------------------------------------------------------------------
+
+----------------------------------------------------------------
+
+# Revision of Final Deployment architecture is::
+
+Developer
+      │
+      ▼
+GitHub Repository
+      │
+      ▼
+GitHub Actions (CI)
+      │
+      ▼
+Production Build
+      │
+      ▼
+AWS S3 (Host)
+AWS S3 (Portal)
+AWS S3 (Admin)
+      │
+      ▼
+CloudFront CDN
+      │
+      ▼
+Route 53 (DNS)
+      │
+      ▼
+assistmitra.com
+portal.assistmitra.com
+admin.assistmitra.com
+      │
+      ▼
+Spring Boot API
+api.assistmitra.com
+
+
+This architecture is suitable for independent deployments, 
+scalable, and aligns well with enterprise 
+micro-frontend practices.
+
+----------------------------------------------------------------
+
+Phase 7.11.2 — Deployment
+
+We will complete this phase in the following order:
+7.11.2.1 Deployment Strategy
+7.11.2.2 Hosting Selection
+7.11.2.3 Production Architecture
+7.11.2.4 AWS Account Preparation
+7.11.2.5 Frontend Deployment
+7.11.2.6 Backend Deployment
+7.11.2.7 Domain Configuration
+7.11.2.8 HTTPS Configuration
+7.11.2.9 Deployment Verification
+
+The first two steps are already completed:
+7.11.2.1 Deployment Strategy
+7.11.2.2 Hosting Selection (AWS)
+
+Now we move to the next step.
+
+----------------------------------------------------------------
+
+Step 7.11.2.3 — Production Architecture
+
+Goal:
+Before deploying anything, define where every application 
+will live in production.
+
+This prevents rework later.
+
+Large companies finalize this before 
+creating any cloud resources.
+
+Production URLs:
+-------------------------
+
+Application	            URL
+Host	            https://assistmitra.com
+Portal	          https://portal.assistmitra.com
+Admin	            https://admin.assistmitra.com
+Backend API	      https://api.assistmitra.com
+
+----------------------------------------------------------------
+
+Ques: Why separate URLs?
+
+Each application is deployed independently.
+
+Benefits:
+independent development
+independent deployment
+independent rollback
+independent scaling
+independent caching
+smaller deployments
+
+This is one of the biggest advantages of Module Federation.
+
+----------------------------------------------------------------
+
+*** Production Folder Layout
+----------------------------------
+
+AWS:
+---------
+
+S3 Bucket
+│
+├── assistmitra-host
+│
+├── assistmitra-portal
+│
+└── assistmitra-admin
+
+Each application has its own bucket.
+No application shares build files.
+
+CDN Layout:
+--------------
+
+CloudFront
+
+-----------------------------
+assistmitra.com
+        │
+        ▼
+Host Bucket
+
+-----------------------------
+
+portal.assistmitra.com
+        │
+        ▼
+Portal Bucket
+
+-----------------------------
+
+admin.assistmitra.com
+        │
+        ▼
+Admin Bucket
+
+-----------------------------
+
+CloudFront caches static assets globally, 
+improving performance for users in different regions.
+
+----------------------------------------------------------------
+
+### Backend Architecture:
+
+
+api.assistmitra.com
+        │
+        ▼
+AWS Elastic Beanstalk
+        │
+        ▼
+Spring Boot
+        │
+        ▼
+PostgreSQL (Amazon RDS)
+
+The frontend never connects directly to the database. 
+All communication goes through the Spring Boot API.
+
+Remote Loading in Production
+
+During development:
+---------------------
+
+Host
+↓
+http://localhost:5001/remoteEntry.js
+↓
+http://localhost:5002/remoteEntry.js
+
+Production:
+--------------
+
+Host
+↓
+https://portal.assistmitra.com/assets/remoteEntry.js
+↓
+https://admin.assistmitra.com/assets/remoteEntry.js
+
+This matches the environment variables 
+we have already configured for production builds and CI.
+
+----------------------------------------------------------------
+
+Communication Flow:
+---------------------
+
+    User
+      │
+      ▼
+    Host
+      │
+      ├────────────► Portal
+      │
+      └────────────► Admin
+
+Shared:
+Props
+Redux
+Custom Events
+
+Nothing changes between development and production. 
+Only the URLs of the remotes change.
+
+----------------------------------------------------------------
+
+*** Build Independence:
+Each application produces its own build artifacts:
+
+------------------------
+  host-web
+     ↓
+  dist/
+
+------------------------
+
+  portal-web
+     ↓
+  dist/
+
+------------------------
+
+  admin-web
+     ↓
+  dist/
+
+------------------------
+
+Each dist/ folder is uploaded independently to its 
+corresponding S3 bucket.
+
+Ques : Why this architecture?
+
+It provides:
+Separate deployments for each micro-frontend
+Independent scaling
+Independent rollback
+Better browser caching
+Cleaner CI/CD pipelines
+Easier maintenance as the project grows
+
+This is why it is commonly used for 
+enterprise micro-frontend platforms.
+
+----------------------------------------------------------------
+
+*** Status
+
+Step	                                      Status
+7.11.2.1 Deployment Strategy	          ✅ Completed
+7.11.2.2 Hosting Selection	            ✅ Completed
+7.11.2.3 Production Architecture	      ✅ Completed
+
+----------------------------------------------------------------
+
+Step 7.11.2.4 — AWS Account Preparation.
+
+In that step, we will cover from the basics:
+
+Creating an AWS account
+Understanding the AWS Console
+Setting up billing safely
+Creating an IAM admin user (instead of using the root account)
+Installing and configuring the AWS CLI
+Preparing AWS for enterprise deployment
+
+This lays the foundation for deploying AssistMitra securely and 
+follows AWS best practices used in production environments.
+
+----------------------------------------------------------------
+
+Step 7.11.2.5 — Frontend Deployment
+
+In that step, we'll:
+
+Create S3 buckets
+Configure static website hosting
+Set up CloudFront
+Deploy host-web, portal-web, and admin-web
+Verify the deployed micro-frontends
+
+
+******NOTE:
+We are no completing deployment steps right now
+We will take care deployment later on.
+
+----------------------------------------------------------------
+
+*** IMP: Completion and NOn Completion Details:
+
+Phase 7.11.2 — Deployment
+
+-----------------------------------------------------------
+
+7.11.2.1 — Deployment Strategy
+
+Define the deployment approach:
+CDN strategy
+Reverse Proxy strategy
+Domain strategy
+Subdomain strategy
+Independent Micro Frontend deployment strategy
+
+-----------------------------------------------------------
+
+7.11.2.2 — Hosting Selection (AWS)
+
+Select the cloud services.
+
+We will use:
+Amazon S3
+Amazon CloudFront
+Amazon Route 53
+AWS Certificate Manager (ACM)
+AWS Elastic Beanstalk (Spring Boot)
+Amazon RDS (PostgreSQL)
+Amazon CloudWatch
+AWS Secrets Manager (Later)
+
+This defines the target production infrastructure.
+
+-----------------------------------------------------------
+
+7.11.2.3 — Production Architecture
+
+Finalize the production architecture.
+
+Includes:
+Production environment variables
+Production URLs
+Remote URLs
+CDN architecture
+Asset paths
+Environment strategy
+Build artifact strategy
+
+-----------------------------------------------------------
+
+7.11.2.4 — AWS Account Preparation
+
+Prepare the AWS account.
+
+Includes:
+AWS account
+Billing
+IAM
+MFA
+AWS CLI
+Credentials
+Billing alerts
+
+-----------------------------------------------------------
+
+7.11.2.5 — Frontend Deployment
+
+Deploy independently.
+Host
+Portal
+Admin
+
+Configure:
+S3
+CloudFront
+Cache invalidation
+Production build upload
+
+-----------------------------------------------------------
+
+7.11.2.6 — Backend Deployment
+
+Deploy Spring Boot.
+
+Configure:
+
+Elastic Beanstalk
+RDS PostgreSQL
+Environment Variables
+API
+Health Checks
+
+-----------------------------------------------------------
+
+7.11.2.7 — Domain Configuration
+
+Configure:
+
+assistmitra.com
+portal.assistmitra.com
+admin.assistmitra.com
+api.assistmitra.com
+
+Using:
+
+Route 53
+GoDaddy DNS (until migration, if applicable)
+
+-----------------------------------------------------------
+
+7.11.2.8 — HTTPS Configuration
+
+Configure:
+SSL Certificates
+ACM
+HTTPS Redirect
+Security Headers
+
+----------------------------------------------------------------
+
+7.11.2.9 — Deployment Verification
+
+Verify:
+
+Host
+Portal
+Admin
+Backend API
+Routing
+Props
+Redux
+Events
+Lazy Loading
+Shared Dependencies
+Production Performance
+Current Status
+
+----------------------------------------------------------------
+Mark only these as completed:
+✅ 7.11.2.1 — Deployment Strategy
+✅ 7.11.2.2 — Hosting Selection (AWS)
+✅ 7.11.2.3 — Production Architecture
+
+Everything else remains pending until you're ready to deploy.
+
+----------------------------------------------------------------
+
+***** IMPORTANT - We are following below:
+
+✅ Finish the frontend.
+✅ Build the backend (Spring Boot).
+✅ Complete authentication and core features.
+✅ Purchase assistmitra.com.
+✅ Create an AWS account.
+✅ Deploy the application.
+✅ Enable billing alerts immediately.
+✅ Keep usage within the Free Tier where possible.
+
+================================================================

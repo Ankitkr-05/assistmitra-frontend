@@ -452,7 +452,7 @@ Then we can create one fresh commit.
 
 ================================================================
 
-PHASE 03:
+PHASE 04:
 
 Case 1 - (Recommended): Remove the last testing commit:
 
@@ -524,7 +524,7 @@ avoid rewriting shared history unless everyone coordinates.
 
 ================================================================
 
-PHASE 03: To Create a new Branch and Push all changes:
+PHASE 05: To Create a new Branch and Push all changes:
 
 Suppose creating from Existing Branch - Main
 New Branch Name - foundation
