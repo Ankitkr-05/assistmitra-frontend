@@ -40,3 +40,6 @@ jobs:
 
       - name: Run production build
         run: pnpm build
+        env:
+          VITE_PORTAL_REMOTE: https://portal.assistmitra.com/assets/remoteEntry.js
+          VITE_ADMIN_REMOTE: https://admin.assistmitra.com/assets/remoteEntry.js

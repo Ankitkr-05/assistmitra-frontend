@@ -7940,6 +7940,171 @@ followed by:
 
 ===========================================================
 
+# Fix the error for Production run build:
+
+Issue:
+The current error is happening because:
+
+Local build works because apps/host-web/.env.production exists 
+on our machine.
+
+GitHub runner is a fresh machine.
+
+.env* files are ignored by .gitignore, 
+so GitHub does not have them.
+
+During vite build, loadEnv() cannot find:
+VITE_PORTAL_REMOTE
+VITE_ADMIN_REMOTE
+
+So CI fails.
+
+-----------------------------------------------------------
+
+*** Correct Enterprise Approach:
+
+For CI/CD, we should not use localhost.
+CI should only verify that the application can build.
+
+Deployment URLs will come later in:
+i. Phase 7.11.2 Deployment
+ii. CDN setup
+iii. Environment variables in deployment platform
+
+So the correct solution is:
+Add CI environment variables only for build validation.
+
+Update only this section:
+.github/workflows/frontend-ci.yaml
+
+Change:
+- name: Run production build
+  run: pnpm build
+
+To:
+- name: Run production build
+  run: pnpm build
+  env:
+    VITE_PORTAL_REMOTE: https://portal.assistmitra.com/assets/remoteEntry.js
+    VITE_ADMIN_REMOTE: https://admin.assistmitra.com/assets/remoteEntry.js
+
+Why not localhost?
+Because this:
+VITE_PORTAL_REMOTE: http://localhost:5001/assets/remoteEntry.js
+VITE_ADMIN_REMOTE: http://localhost:5002/assets/remoteEntry.js
+is wrong for CI.
+
+GitHub runner does not have:
+localhost:5001
+localhost:5002
+running.
+
+CI only builds.
+
+It does not start:
+host-web
+portal-web
+admin-web
+servers.
+
+-----------------------------------------------------------
+
+Ques: But these domains don't exist yet?
+
+That is okay.
+
+For build validation,
+ Vite only needs the string value.
+
+It does not download:
+remoteEntry.js during build.
+
+Module Federation runtime will use that URL later 
+when users open the application.
+
+-----------------------------------------------------------
+
+*** IMP: Future Production Flow
+
+Later:
+i. Portal deployment
+
+Example:
+CloudFront/CDN
+
+portal.assistmitra.com
+        |
+        |
+        remoteEntry.js
+
+
+Host environment:
+VITE_PORTAL_REMOTE=https://portal.assistmitra.com/assets/remoteEntry.js
+
+ii. Admin deployment
+
+Example:
+admin.assistmitra.com
+        |
+        |
+        remoteEntry.js
+
+Host:
+VITE_ADMIN_REMOTE=https://admin.assistmitra.com/assets/remoteEntry.js
+
+
+Ques: Should we create secrets instead?
+
+Ans: Not now.
+
+For current phase:
+7.11.1 CI/CD baseline simple env injection is correct.
+
+Later during:
+7.11.2 Deployment
+
+we will move to:
+
+GitHub Secrets
+        |
+        |
+Deployment Environment
+        |
+        |
+      CDN
+
+-----------------------------------------------------------
+
+For enterprise projects, this is correct.
+
+Reason:
+
+Do not commit:
+
+.env
+.env.development
+.env.stage
+.env.production
+
+because they may contain:
+
+API URLs
+secrets
+keys
+credentials
+
+-----------------------------------------------------------
+
+4. Current project status:
+
+the next major workstream in our roadmap is:
+Phase 7.11.2 — Deployment and Phase 
+
+followed by:
+7.12 — Production Readiness.
+
+===========================================================
+
 STEP 12: Backend (Separate Repository)
 
 We will  create later as assistmitra-backend:
