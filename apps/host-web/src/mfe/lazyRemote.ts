@@ -1,5 +1,9 @@
 import { lazy } from "react";
 
-export const lazyRemote = <T extends React.ComponentType<unknown>>(
-  loader: () => Promise<{ default: T }>,
-) => lazy(loader);
+import type { ComponentType, LazyExoticComponent } from "react";
+
+export const lazyRemote = <P>(
+  loader: () => Promise<{
+    default: ComponentType<P>;
+  }>,
+): LazyExoticComponent<ComponentType<P>> => lazy(loader);

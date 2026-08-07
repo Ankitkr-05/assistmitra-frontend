@@ -42,6 +42,9 @@ importers:
       '@module-federation/vite':
         specifier: ^1.18.2
         version: 1.18.2(typescript@6.0.3)(vite@8.1.4(@types/node@24.13.3)(jiti@2.6.1)(yaml@2.9.0))
+      '@types/node':
+        specifier: ^24.13.3
+        version: 24.13.3
       '@types/react-router-dom':
         specifier: ^5.3.3
         version: 5.3.3

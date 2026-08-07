@@ -1,4 +1,159 @@
+
+IMPORTANT: To start and check in local before every push:
+
+1. Local verification checklist (before every push)
+
+Always run these from the root of the monorepo:
+Path:
+assistmitra-frontend/
+
+----------------------------------------------------------------
+
+# Note: For new clone only otherwise Ignore.
+
+Step 1 — Install dependencies (only when needed)
+
+CMD:
+pnpm install
+
+Use this only when:
+We cloned the repo.
+package.json changed.
+pnpm-lock.yaml changed.
+
+Otherwise skip this step.
+
+----------------------------------------------------------------
+
+Step 2 — Lint
+
+CMD:
+pnpm lint
+
+Expected:
+✅ No ESLint errors.
+
+----------------------------------------------------------------
+
+Step 3 — Type Check
+
+CMD:
+pnpm -r run type-check
+
+Expected:
+✅ All packages pass.
+
+----------------------------------------------------------------
+
+Step 4 — Build
+
+CMD:
+pnpm build
+
+Expected:
+✅ Turbo builds everything successfully.
+
+----------------------------------------------------------------
+
+Step 5 — Start local development
+
+From the root:
+Path:
+assistmitra-frontend/
+
+CMD:
+pnpm dev
+
+This starts all applications together 
+(based on your Turborepo scripts).
+
+Verify:
+http://localhost:5000
+http://localhost:5000/portal
+http://localhost:5000/portal/profile
+http://localhost:5000/admin
+http://localhost:5000/admin/users
+http://localhost:5000/admin/roles
+
+Expected:
+Host loads.
+Portal loads through Host.
+Admin loads through Host.
+Props work.
+Event communication works.
+Shared Redux initializes correctly.
+
+----------------------------------------------------------------
+
+Step 6 — Verify remotes independently
+
+Open another terminal from the root.
+
+i. Run only the Portal:
+-------------------------
+
+CMD:
+pnpm --filter portal-web dev
+
+Open:
+http://localhost:5001
+
+Verify:
+Portal loads standalone.
+Routing works.
+No console errors.
+
+ii. Run only Admin:
+------------------------
+
+CMD:
+pnpm --filter admin-web dev
+
+Open:
+http://localhost:5002
+http://localhost:5002/users
+http://localhost:5002/roles
+
+Verify:
+Dashboard loads.
+Users route works.
+Roles route works.
+
+iii. Run only Host:
+------------------------
+
+CMD:
+pnpm --filter host-web dev
+
+Open:
+http://localhost:5000
+
+Verify:
+Host loads.
+If Portal/Admin are also running, federation works correctly.
+
+----------------------------------------------------------------
+
+2. Git verification
+
+Before pushing:
+
+CMD:
+git status
+
+Expected:
+nothing to commit, working tree clean
+
+Then:
+CMD:
+git log --oneline --decorate -5
+
+Verify the latest commits.
+
+================================================================
+
 Root Scripts
+
 
 These are the scripts we'll use throughout the project.
 

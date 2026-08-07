@@ -6,6 +6,9 @@
   "types": "./src/index.ts",
   "private": true,
   "type": "module",
+  "scripts": {
+  "type-check": "tsc --noEmit"
+  },
   "files": [
   "src"
   ]
